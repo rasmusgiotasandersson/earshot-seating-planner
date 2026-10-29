@@ -1,0 +1,236 @@
+import { tableDims } from '../model/geometry'
+import type { ChairStyle, Decor, Room, Table, TableStyle } from '../model/types'
+
+export const TABLE_STYLES: { id: TableStyle; label: string }[] = [
+  { id: 'linen', label: 'White linen' },
+  { id: 'wood', label: 'Oak' },
+  { id: 'dark', label: 'Black lacquer' },
+  { id: 'marble', label: 'Marble' },
+]
+export const CHAIR_STYLES: { id: ChairStyle; label: string }[] = [
+  { id: 'chiavari', label: 'Gold chiavari' },
+  { id: 'banquet', label: 'Velvet banquet' },
+  { id: 'wood', label: 'Wooden' },
+  { id: 'stool', label: 'Round stool' },
+]
+
+export function FurnitureDefs() {
+  return (
+    <>
+      <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx={0} dy={0.06} stdDeviation={0.1} floodColor="#000" floodOpacity={0.35} />
+      </filter>
+      <filter id="table-shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx={0.03} dy={0.07} stdDeviation={0.08} floodColor="#1b1209" floodOpacity={0.42} />
+      </filter>
+      <filter id="chair-shadow" x="-40%" y="-40%" width="180%" height="180%">
+        <feDropShadow dx={0.01} dy={0.03} stdDeviation={0.03} floodColor="#000" floodOpacity={0.35} />
+      </filter>
+      <linearGradient id="tbl-linen" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#fffdf8" />
+        <stop offset="1" stopColor="#ece5d6" />
+      </linearGradient>
+      <linearGradient id="tbl-wood" x1="0" y1="0" x2="1" y2="0.2">
+        <stop offset="0" stopColor="#c08a52" />
+        <stop offset="0.5" stopColor="#a8733f" />
+        <stop offset="1" stopColor="#b58049" />
+      </linearGradient>
+      <linearGradient id="tbl-dark" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#3b3f48" />
+        <stop offset="1" stopColor="#17181c" />
+      </linearGradient>
+      <linearGradient id="tbl-marble" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#fafafb" />
+        <stop offset="1" stopColor="#d9dde4" />
+      </linearGradient>
+      <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#fff" stopOpacity={0.32} />
+        <stop offset="0.45" stopColor="#fff" stopOpacity={0.04} />
+        <stop offset="1" stopColor="#fff" stopOpacity={0} />
+      </linearGradient>
+      <pattern id="grain" width={0.9} height={0.12} patternUnits="userSpaceOnUse">
+        <path d="M0 0.03C0.3 0.015 0.6 0.045 0.9 0.03M0 0.085C0.25 0.1 0.55 0.07 0.9 0.09" stroke="#5e3a17" strokeOpacity={0.22} strokeWidth={0.006} fill="none" />
+      </pattern>
+      <pattern id="veins" width={1.6} height={1.6} patternUnits="userSpaceOnUse">
+        <path d="M0 0.3C0.4 0.5 0.7 0.1 1.1 0.5S1.5 0.9 1.6 1M0.2 1.6C0.5 1.1 0.8 1.3 1.2 0.9" stroke="#8c94a3" strokeOpacity={0.4} strokeWidth={0.012} fill="none" />
+      </pattern>
+      <radialGradient id="stage-fill" cx="50%" cy="40%" r="80%">
+        <stop offset="0" stopColor="#4a3a5a" />
+        <stop offset="1" stopColor="#2a2034" />
+      </radialGradient>
+      <linearGradient id="dance" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#2c3350" />
+        <stop offset="0.5" stopColor="#4a3a7a" />
+        <stop offset="1" stopColor="#2c4f6e" />
+      </linearGradient>
+    </>
+  )
+}
+
+function Shape({ t, inset = 0, ...rest }: { t: Table; inset?: number } & React.SVGProps<SVGElement>) {
+  const d = tableDims(t)
+  const p = rest as Record<string, unknown>
+  if (t.kind === 'rect')
+    return <rect x={-d.w / 2 + inset} y={-d.h / 2 + inset} width={d.w - 2 * inset} height={d.h - 2 * inset} rx={0.05} {...p} />
+  const r = d.r - inset
+  if (t.kind === 'round') return <circle r={r} {...p} />
+  return <path d={`M${-r} 0A${r} ${r} 0 0 1 ${r} 0Z`} {...p} />
+}
+
+const BASE: Record<TableStyle, string> = { linen: 'url(#tbl-linen)', wood: 'url(#tbl-wood)', dark: 'url(#tbl-dark)', marble: 'url(#tbl-marble)' }
+
+export function TableBody({ t, room, selected }: { t: Table; room: Room; selected: boolean }) {
+  const style = room.tableStyle
+  const d = tableDims(t)
+  return (
+    <g transform={`translate(${t.x} ${t.y}) rotate(${t.rot})`}>
+      <g filter="url(#table-shadow)">
+        <Shape t={t} fill={BASE[style]} stroke={style === 'linen' ? '#cfc6b2' : '#00000033'} strokeWidth={0.015} />
+      </g>
+      {style === 'wood' && <Shape t={t} fill="url(#grain)" />}
+      {style === 'marble' && <Shape t={t} fill="url(#veins)" />}
+      {style === 'linen' && <Shape t={t} inset={0.07} fill="none" stroke="#d8cfbb" strokeWidth={0.012} />}
+      {style === 'dark' && <Shape t={t} inset={0.04} fill="none" stroke="#ffffff22" strokeWidth={0.01} />}
+      <Shape t={t} fill="url(#gloss)" />
+      {selected && <Shape t={t} fill="none" stroke="#5b8def" strokeWidth={0.05} strokeDasharray="0.12 0.08" />}
+      {room.centerpieces && <Centerpiece t={t} d={d} />}
+    </g>
+  )
+}
+
+function Centerpiece({ t, d }: { t: Table; d: ReturnType<typeof tableDims> }) {
+  const flower = (x: number, y: number, k: number) => (
+    <g key={k} transform={`translate(${x} ${y})`}>
+      <circle r={0.09} fill="#3f7d4f" opacity={0.9} />
+      {[0, 72, 144, 216, 288].map((a) => (
+        <circle key={a} cx={0.06 * Math.cos((a * Math.PI) / 180)} cy={0.06 * Math.sin((a * Math.PI) / 180)} r={0.05} fill={k % 2 ? '#e97f8e' : '#f2c3a0'} />
+      ))}
+      <circle r={0.035} fill="#f6e27a" />
+    </g>
+  )
+  if (t.kind === 'rect') {
+    const count = Math.max(1, Math.floor(d.w / 1.3))
+    return <g>{Array.from({ length: count }, (_, i) => flower(-d.w / 2 + ((i + 0.5) * d.w) / count, 0, i))}</g>
+  }
+  return <g>{flower(0, t.kind === 'half' ? -d.r * 0.4 : 0, 0)}</g>
+}
+
+/** A plate and cutlery at a chair, on the table side. */
+export function PlaceSetting({ x, y, angle }: { x: number; y: number; angle: number }) {
+  const deg = (angle * 180) / Math.PI + 90
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${deg})`} pointerEvents="none">
+      <g transform="translate(0 -0.43)">
+        <circle r={0.115} fill="#fff" stroke="#b9b2a2" strokeWidth={0.008} />
+        <circle r={0.075} fill="none" stroke="#d9d3c4" strokeWidth={0.006} />
+        <rect x={-0.17} y={-0.07} width={0.014} height={0.14} rx={0.006} fill="#b4b8be" />
+        <rect x={0.156} y={-0.07} width={0.014} height={0.14} rx={0.006} fill="#b4b8be" />
+      </g>
+    </g>
+  )
+}
+
+export function Chair({ style, x, y, angle, ghost, tint }: { style: ChairStyle; x: number; y: number; angle: number; ghost?: boolean; tint?: string }) {
+  const deg = (angle * 180) / Math.PI + 90
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${deg})`} opacity={ghost ? 0.18 : 1} filter={ghost ? undefined : 'url(#chair-shadow)'}>
+      {style === 'wood' && (
+        <>
+          <rect x={-0.2} y={-0.19} width={0.4} height={0.4} rx={0.05} fill="#c9a06a" stroke="#7a5430" strokeWidth={0.012} />
+          <rect x={-0.2} y={-0.27} width={0.4} height={0.07} rx={0.03} fill="#8e6338" stroke="#5e3f20" strokeWidth={0.01} />
+          <path d="M-0.12 -0.1H0.12M-0.12 0H0.12M-0.12 0.1H0.12" stroke="#a7804f" strokeWidth={0.008} />
+        </>
+      )}
+      {style === 'banquet' && (
+        <>
+          <rect x={-0.205} y={-0.2} width={0.41} height={0.42} rx={0.07} fill={tint ?? '#6a1f35'} stroke="#3a0f1d" strokeWidth={0.012} />
+          <rect x={-0.19} y={-0.29} width={0.38} height={0.1} rx={0.05} fill={tint ?? '#7d2a43'} stroke="#3a0f1d" strokeWidth={0.012} />
+          <ellipse cx={-0.05} cy={0.0} rx={0.09} ry={0.12} fill="#fff" opacity={0.1} />
+        </>
+      )}
+      {style === 'chiavari' && (
+        <>
+          <rect x={-0.19} y={-0.18} width={0.38} height={0.38} rx={0.045} fill="#d4a93c" stroke="#8d6a14" strokeWidth={0.012} />
+          <rect x={-0.15} y={-0.14} width={0.3} height={0.3} rx={0.04} fill="#f6efdc" stroke="#e6d9b3" strokeWidth={0.008} />
+          <path d="M-0.19 -0.2Q0 -0.34 0.19 -0.2" fill="none" stroke="#d4a93c" strokeWidth={0.035} strokeLinecap="round" />
+          <path d="M-0.19 -0.2Q0 -0.34 0.19 -0.2" fill="none" stroke="#fff3b8" strokeWidth={0.01} strokeLinecap="round" opacity={0.7} />
+        </>
+      )}
+      {style === 'stool' && (
+        <>
+          <circle r={0.2} fill="#3a3d45" stroke="#17181c" strokeWidth={0.012} />
+          <circle r={0.15} fill="none" stroke="#ffffff30" strokeWidth={0.01} />
+          <ellipse cx={-0.06} cy={-0.07} rx={0.07} ry={0.05} fill="#fff" opacity={0.15} />
+        </>
+      )}
+    </g>
+  )
+}
+
+export function DecorShape({ c, selected }: { c: Decor; selected: boolean }) {
+  const sel = selected ? { stroke: '#5b8def', strokeWidth: 0.05, strokeDasharray: '0.12 0.08' } : {}
+  const label = (
+    <text y={0.05} textAnchor="middle" fontSize={Math.min(0.3, c.h * 0.4)} fill="#ffffffcc" fontWeight={600} pointerEvents="none" style={{ letterSpacing: '0.05em' }}>
+      {c.name.toUpperCase()}
+    </text>
+  )
+  return (
+    <g transform={`translate(${c.x} ${c.y}) rotate(${c.rot})`}>
+      {c.kind === 'stage' && (
+        <g filter="url(#table-shadow)">
+          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} rx={0.06} fill="url(#stage-fill)" stroke="#6d5a85" strokeWidth={0.03} />
+          <rect x={-c.w / 2 + 0.1} y={-c.h / 2 + 0.1} width={c.w - 0.2} height={c.h - 0.2} fill="none" stroke="#ffffff20" strokeWidth={0.015} />
+          {label}
+        </g>
+      )}
+      {c.kind === 'dancefloor' && (
+        <g>
+          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} rx={0.05} fill="url(#dance)" opacity={0.88} stroke="#ffffff40" strokeWidth={0.02} />
+          {Array.from({ length: Math.floor(c.w / 0.6) }, (_, i) =>
+            Array.from({ length: Math.floor(c.h / 0.6) }, (_, j) => (
+              <rect key={`${i}-${j}`} x={-c.w / 2 + 0.06 + i * 0.6} y={-c.h / 2 + 0.06 + j * 0.6} width={0.5} height={0.5} fill={(i + j) % 2 ? '#ffffff14' : '#ffffff05'} />
+            )),
+          )}
+          {label}
+        </g>
+      )}
+      {(c.kind === 'bar' || c.kind === 'buffet') && (
+        <g filter="url(#table-shadow)">
+          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} rx={0.06} fill={c.kind === 'bar' ? '#4a3223' : '#6b6f78'} stroke="#00000055" strokeWidth={0.02} />
+          <rect x={-c.w / 2 + 0.05} y={-c.h / 2 + 0.05} width={c.w - 0.1} height={c.h - 0.1} rx={0.04} fill="url(#gloss)" />
+          {label}
+        </g>
+      )}
+      {c.kind === 'piano' && (
+        <g filter="url(#table-shadow)">
+          <path d={`M${-c.w / 2} ${-c.h / 2}H${c.w / 2}V${c.h / 2 - 0.3}Q${c.w / 4} ${c.h / 2 + 0.1} ${-c.w / 2} ${c.h / 2}Z`} fill="#16171b" />
+          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={0.14} fill="#f4f1e8" />
+        </g>
+      )}
+      {c.kind === 'door' && (
+        <g>
+          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} fill="#e9d9b6" stroke="#6b5430" strokeWidth={0.02} />
+          <path d={`M${-c.w / 2} ${c.h / 2}A${c.w} ${c.w} 0 0 1 0 ${-c.w + c.h / 2}`} fill="none" stroke="#6b5430" strokeWidth={0.015} strokeDasharray="0.06 0.05" />
+          <text y={-0.35} textAnchor="middle" fontSize={0.22} fill="#fff" stroke="#00000088" strokeWidth={0.03} paintOrder="stroke" fontWeight={600}>{c.name}</text>
+        </g>
+      )}
+      {c.kind === 'pillar' && <circle r={c.w / 2} fill="#d6d3cc" stroke="#8d8a82" strokeWidth={0.03} filter="url(#table-shadow)" />}
+      {c.kind === 'plant' && (
+        <g filter="url(#table-shadow)">
+          <circle r={c.w / 2} fill="#2f6b3f" />
+          {[0, 60, 120, 180, 240, 300].map((a) => (
+            <ellipse key={a} cx={0.18 * Math.cos((a * Math.PI) / 180)} cy={0.18 * Math.sin((a * Math.PI) / 180)} rx={0.17} ry={0.08} transform={`rotate(${a} ${0.18 * Math.cos((a * Math.PI) / 180)} ${0.18 * Math.sin((a * Math.PI) / 180)})`} fill="#3f8f55" opacity={0.9} />
+          ))}
+          <circle r={0.07} fill="#5db074" />
+        </g>
+      )}
+      {c.kind === 'rug' && (
+        <g>
+          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} rx={0.05} fill="#7a2f45" opacity={0.85} stroke="#d9b86a" strokeWidth={0.04} />
+          <rect x={-c.w / 2 + 0.2} y={-c.h / 2 + 0.2} width={c.w - 0.4} height={c.h - 0.4} fill="none" stroke="#d9b86a" strokeWidth={0.015} />
+        </g>
+      )}
+      {selected && <rect x={-c.w / 2 - 0.05} y={-c.h / 2 - 0.05} width={c.w + 0.1} height={c.h + 0.1} fill="none" {...sel} pointerEvents="none" />}
+    </g>
+  )
+}
