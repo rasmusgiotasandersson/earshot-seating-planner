@@ -352,13 +352,17 @@ export function PlanCanvas() {
                 {pinned && <text x={ax + 0.13} y={ay - 0.1} fontSize={0.16} pointerEvents="none">📌</text>}
                 {view.k > 26 && (
                   <text
-                    x={vertical ? 0 : lx}
-                    y={vertical ? 0 : ly + 0.05}
-                    transform={vertical ? `translate(${lx} ${ly + (ny < 0 ? -0.0 : 0.0)}) rotate(${ny < 0 ? -90 : 90}) translate(0 0.05)` : undefined}
+                    transform={vertical ? `translate(${lx} ${ly}) rotate(${ny < 0 ? -90 : 90})` : undefined}
                     textAnchor={vertical ? 'start' : anchor}
                     fontSize={0.165} fontWeight={600} fill="#fff" stroke="#1d1d1fcc" strokeWidth={0.05} paintOrder="stroke" pointerEvents="none"
                   >
-                    {names.get(guest.id)}
+                    {(() => {
+                      const parts = (names.get(guest.id) ?? '').split(' ')
+                      const lines = nameStyle === 'full' && parts.length > 1 ? [parts[0], parts.slice(1).join(' ')] : [parts.join(' ')]
+                      const x = vertical ? 0 : lx
+                      const y0 = (vertical ? 0 : ly) + 0.05 - (lines.length - 1) * 0.085
+                      return lines.map((t, i) => <tspan key={i} x={x} y={y0 + i * 0.17}>{t}</tspan>)
+                    })()}
                   </text>
                 )}
               </g>
