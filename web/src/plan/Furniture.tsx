@@ -120,7 +120,7 @@ export function PlaceSetting({ x, y, angle }: { x: number; y: number; angle: num
   const deg = (angle * 180) / Math.PI + 90
   return (
     <g transform={`translate(${x} ${y}) rotate(${deg})`} pointerEvents="none">
-      <g transform="translate(0 -0.43)">
+      <g transform="translate(0 0.43)">
         <circle r={0.115} fill="#fff" stroke="#b9b2a2" strokeWidth={0.008} />
         <circle r={0.075} fill="none" stroke="#d9d3c4" strokeWidth={0.006} />
         <rect x={-0.17} y={-0.07} width={0.014} height={0.14} rx={0.006} fill="#b4b8be" />
