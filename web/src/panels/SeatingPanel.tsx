@@ -101,7 +101,7 @@ export function SeatingPanel() {
           <div><b>{stats.seated}/{doc.guests.length}</b><span>seated of {layout.seats.length} seats</span></div>
         </div>
         <div className="row checks">
-          <label><input type="checkbox" checked={showSat} onChange={(e) => set({ showSatisfaction: e.target.checked })} /> Satisfaction rings</label>
+          <label><input type="checkbox" checked={showSat} onChange={(e) => set({ showSatisfaction: e.target.checked })} /> Target rings (green = right share of known neighbours)</label>
           <label><input type="checkbox" checked={showEarshot} onChange={(e) => set({ showEarshot: e.target.checked })} /> Earshot on hover</label>
         </div>
         <p className="hint">Hover a guest to see who is within earshot: green lines are people they know. Drag guests between seats to adjust by hand.</p>

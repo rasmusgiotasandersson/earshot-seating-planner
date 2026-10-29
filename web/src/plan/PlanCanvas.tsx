@@ -34,7 +34,8 @@ export function PlanCanvas() {
   const seating = useSeating(layout)
   const knows = useKnows()
   const stats = useStats(layout, seating, knows)
-  const names = useMemo(() => shortNames(doc.guests), [doc.guests])
+  const nameStyle = doc.room.nameStyle ?? 'full'
+  const names = useMemo(() => (nameStyle === 'full' ? new Map(doc.guests.map((g) => [g.id, g.name])) : shortNames(doc.guests)), [doc.guests, nameStyle])
   const guestById = useMemo(() => new Map(doc.guests.map((g) => [g.id, g])), [doc.guests])
   const gIndex = useMemo(() => new Map(doc.guests.map((g, i) => [g.id, i])), [doc.guests])
   const groupColor = useMemo(() => new Map(doc.groups.map((g) => [g.id, g.color])), [doc.groups])
@@ -414,9 +415,10 @@ function Legend() {
       {showSat && (
         <>
           <span className="sep" />
-          <span><i className="ring" style={{ borderColor: '#3fae6a' }} />on target</span>
-          <span><i className="ring" style={{ borderColor: '#e0a526' }} />off</span>
-          <span><i className="ring" style={{ borderColor: '#d8504a' }} />far off</span>
+          <span title="Ring colour shows how close each guest's share of known neighbours is to their target"><b>Ring = share of neighbours known vs target:</b></span>
+          <span><i className="ring" style={{ borderColor: '#3fae6a' }} />within 15 pts</span>
+          <span><i className="ring" style={{ borderColor: '#e0a526' }} />15–30 pts off</span>
+          <span><i className="ring" style={{ borderColor: '#d8504a' }} />over 30 pts off</span>
         </>
       )}
     </div>

@@ -66,6 +66,12 @@ export function RoomPanel() {
             {CHAIR_STYLES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
         </Field>
+        <Field label="Names on the plan">
+          <select value={room.nameStyle ?? 'full'} onChange={(e) => update((d) => { d.room.nameStyle = e.target.value as 'full' })}>
+            <option value="full">First and last name</option>
+            <option value="first">First name only</option>
+          </select>
+        </Field>
         <div className="row checks">
           <label><input type="checkbox" checked={room.centerpieces} onChange={(e) => update((d) => { d.room.centerpieces = e.target.checked })} /> Flowers</label>
           <label><input type="checkbox" checked={room.placeSettings} onChange={(e) => update((d) => { d.room.placeSettings = e.target.checked })} /> Place settings</label>

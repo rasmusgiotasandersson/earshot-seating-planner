@@ -101,6 +101,8 @@ export interface Room {
   chairStyle: ChairStyle
   centerpieces: boolean
   placeSettings: boolean
+  /** Names drawn on the plan: first names only, or full names. */
+  nameStyle?: 'first' | 'full'
 }
 
 export interface Settings {
