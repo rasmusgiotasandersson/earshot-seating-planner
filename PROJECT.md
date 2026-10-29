@@ -17,9 +17,12 @@
 
 - **Engine: Rust → WASM** (`engine/`). The core is plain Rust with native unit tests; a thin `wasm-bindgen` layer exposes it. At the sizes involved (≤ a few hundred guests) TypeScript would be fast enough, so the choice rests on speed headroom for many restarts, one tested core that could later also back a CLI, and the owner's wish to try WASM. The engine knows nothing about geometry, groups or labels: the frontend resolves them into a *knows* graph, an *earshot* graph, couple links, label value arrays and allowed-seat lists, and the engine optimises over that.
 - **Frontend: React + TypeScript + Vite** (`web/`), the plan drawn as SVG (crisp zoom, easy hit-testing, CSS styling), state in Zustand and persisted to `localStorage`. Canvas would be faster for thousands of elements, which this app never has.
-- Run: `cd web && npm install && npm run dev` (the dev script builds the WASM first). Engine tests: `cargo test` in `engine/`.
+- Run: `cd web && npm install && npm run dev` (the dev script builds the WASM first; needs Rust with the `wasm32-unknown-unknown` target and `wasm-pack`). Tests: `cargo test --release` in `engine/`, `npm test` in `web/`.
+- The plan lives in the browser's `localStorage`; "Load demo" replaces it with the franchise data set. Satisfaction numbers shown in the UI are computed in TypeScript from the same graphs the engine gets; the engine's own report feeds only the live optimiser run.
 
 ### Open
 
+- A guest dragged by hand can split a couple; the result panel shows "couples together" below the total, and the next optimisation puts them back.
+- Earshot is geometric and per cluster of joined tables; two tables with an aisle between them never hear each other.
 - Traditional "lady to the gent's right" ordering is not modelled; couples are only kept linked.
 - Per-table earshot radius.
