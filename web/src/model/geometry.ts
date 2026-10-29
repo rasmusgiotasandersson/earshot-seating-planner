@@ -1,0 +1,240 @@
+import type { Decor, Doc, Id, Layout, Seat, Table } from './types'
+
+export const PITCH = 0.65
+export const OFFSET = 0.3
+
+export interface Dims {
+  /** rect: full length and width; round/half: diameter in both */
+  w: number
+  h: number
+  r: number
+}
+
+export function tableDims(t: Table): Dims {
+  if (t.kind === 'rect') {
+    const w = Math.max(1.2, t.n * PITCH)
+    const h = Math.max(0.9, t.m * PITCH)
+    return { w, h, r: Math.hypot(w, h) / 2 }
+  }
+  const r = t.kind === 'round' ? Math.max(0.55, 0.1 * t.n) : Math.max(0.6, 0.18 * t.n)
+  return { w: 2 * r, h: 2 * r, r }
+}
+
+const rad = (deg: number) => (deg * Math.PI) / 180
+
+export function toWorld(t: { x: number; y: number; rot: number }, lx: number, ly: number): [number, number] {
+  const a = rad(t.rot)
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  return [t.x + lx * c - ly * s, t.y + lx * s + ly * c]
+}
+
+export function toLocal(t: { x: number; y: number; rot: number }, x: number, y: number): [number, number] {
+  const a = rad(t.rot)
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  const dx = x - t.x
+  const dy = y - t.y
+  return [dx * c + dy * s, -dx * s + dy * c]
+}
+
+interface Slot {
+  idx: number
+  lx: number
+  ly: number
+  angle: number
+  side: string
+}
+
+function slots(t: Table): Slot[] {
+  const d = tableDims(t)
+  const out: Slot[] = []
+  if (t.kind === 'rect') {
+    const L = d.w
+    const W = d.h
+    if (t.top)
+      for (let i = 0; i < t.n; i++)
+        out.push({ idx: i, lx: -L / 2 + ((i + 0.5) * L) / t.n, ly: -(W / 2 + OFFSET), angle: -Math.PI / 2, side: 'top' })
+    if (t.bottom)
+      for (let i = 0; i < t.n; i++)
+        out.push({ idx: t.n + i, lx: -L / 2 + ((i + 0.5) * L) / t.n, ly: W / 2 + OFFSET, angle: Math.PI / 2, side: 'bottom' })
+    for (let j = 0; j < t.m; j++) {
+      const ly = -W / 2 + ((j + 0.5) * W) / t.m
+      out.push({ idx: 2 * t.n + j, lx: L / 2 + OFFSET, ly, angle: 0, side: 'right' })
+      out.push({ idx: 2 * t.n + t.m + j, lx: -(L / 2 + OFFSET), ly, angle: Math.PI, side: 'left' })
+    }
+  } else if (t.kind === 'round') {
+    const R = d.r + OFFSET
+    for (let k = 0; k < t.n; k++) {
+      const a = (2 * Math.PI * k) / t.n - Math.PI / 2
+      out.push({ idx: k, lx: R * Math.cos(a), ly: R * Math.sin(a), angle: a, side: 'arc' })
+    }
+  } else {
+    const R = d.r + OFFSET
+    for (let k = 0; k < t.n; k++) {
+      const a = -Math.PI + ((k + 0.5) * Math.PI) / t.n
+      out.push({ idx: k, lx: R * Math.cos(a), ly: R * Math.sin(a), angle: a, side: 'arc' })
+    }
+  }
+  return out
+}
+
+/** Is the world point inside the table's footprint, grown by `margin`? */
+export function insideTable(t: Table, x: number, y: number, margin = 0): boolean {
+  const d = tableDims(t)
+  const [lx, ly] = toLocal(t, x, y)
+  if (t.kind === 'rect') return Math.abs(lx) <= d.w / 2 + margin && Math.abs(ly) <= d.h / 2 + margin
+  if (t.kind === 'round') return Math.hypot(lx, ly) <= d.r + margin
+  return Math.hypot(lx, ly) <= d.r + margin && ly <= margin
+}
+
+export function insideDecor(c: Decor, x: number, y: number, margin = 0): boolean {
+  const [lx, ly] = toLocal(c, x, y)
+  if (c.kind === 'pillar' || c.kind === 'plant') return Math.hypot(lx, ly) <= Math.max(c.w, c.h) / 2 + margin
+  return Math.abs(lx) <= c.w / 2 + margin && Math.abs(ly) <= c.h / 2 + margin
+}
+
+/** Decor that physically blocks chairs. */
+export const BLOCKING: Decor['kind'][] = ['stage', 'bar', 'buffet', 'pillar', 'plant', 'piano']
+
+function boundary(t: Table): [number, number][] {
+  const d = tableDims(t)
+  const pts: [number, number][] = []
+  const step = 0.2
+  if (t.kind === 'rect') {
+    const hw = d.w / 2
+    const hh = d.h / 2
+    for (let x = -hw; x <= hw + 1e-9; x += step) pts.push([x, -hh], [x, hh])
+    for (let y = -hh; y <= hh + 1e-9; y += step) pts.push([-hw, y], [hw, y])
+  } else {
+    const count = Math.max(24, Math.round((2 * Math.PI * d.r) / step))
+    const span = t.kind === 'round' ? 2 * Math.PI : Math.PI
+    const a0 = t.kind === 'round' ? 0 : -Math.PI
+    for (let i = 0; i <= count; i++) {
+      const a = a0 + (span * i) / count
+      pts.push([d.r * Math.cos(a), d.r * Math.sin(a)])
+    }
+    if (t.kind === 'half') for (let x = -d.r; x <= d.r; x += step) pts.push([x, 0])
+  }
+  return pts.map(([lx, ly]) => toWorld(t, lx, ly))
+}
+
+export function nearWeight(dist: number, radius: number): number {
+  const R = Math.max(1.2, radius)
+  if (dist <= 1) return 1
+  return Math.max(0.25, 1 - (0.75 * (dist - 1)) / (R - 1))
+}
+
+export function computeLayout(doc: Doc): Layout {
+  const { tables, room, decor, settings } = doc
+  const all: (Seat & { ti: number })[] = []
+  const removed: Layout['removed'] = []
+  tables.forEach((t, ti) => {
+    for (const s of slots(t)) {
+      const [x, y] = toWorld(t, s.lx, s.ly)
+      all.push({ id: `${t.id}:${s.idx}`, tableId: t.id, idx: s.idx, x, y, angle: s.angle + rad(t.rot), side: s.side, lx: s.lx, ti })
+    }
+  })
+  // Chairs that no longer fit: inside another table, outside the room, inside blocking decor.
+  let alive = all.filter((c) => {
+    const blocked =
+      tables.some((t, ti) => ti !== c.ti && insideTable(t, c.x, c.y, 0.14)) ||
+      c.x < 0.2 || c.y < 0.2 || c.x > room.w - 0.2 || c.y > room.h - 0.2 ||
+      decor.some((d) => BLOCKING.includes(d.kind) && insideDecor(d, c.x, c.y, 0.1))
+    if (blocked) removed.push({ x: c.x, y: c.y, tableId: c.tableId })
+    return !blocked
+  })
+  // Two chairs of different tables squeezed into the same gap: neither fits.
+  const crowded = new Set<string>()
+  for (let i = 0; i < alive.length; i++)
+    for (let j = i + 1; j < alive.length; j++) {
+      const a = alive[i]
+      const b = alive[j]
+      if (a.ti !== b.ti && Math.hypot(a.x - b.x, a.y - b.y) < 0.45) crowded.add(a.id).add(b.id)
+    }
+  alive = alive.filter((c) => {
+    if (crowded.has(c.id)) removed.push({ x: c.x, y: c.y, tableId: c.tableId })
+    return !crowded.has(c.id)
+  })
+
+  // Tables whose footprints touch form one cluster.
+  const parent = tables.map((_, i) => i)
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])))
+  const bounds = tables.map(boundary)
+  for (let i = 0; i < tables.length; i++)
+    for (let j = i + 1; j < tables.length; j++) {
+      const reach = tableDims(tables[i]).r + tableDims(tables[j]).r + 0.2
+      if (Math.hypot(tables[i].x - tables[j].x, tables[i].y - tables[j].y) > reach) continue
+      const touch =
+        bounds[i].some(([x, y]) => insideTable(tables[j], x, y, 0.1)) ||
+        bounds[j].some(([x, y]) => insideTable(tables[i], x, y, 0.1))
+      if (touch) parent[find(i)] = find(j)
+    }
+  const cluster = new Map<Id, number>()
+  tables.forEach((t, i) => cluster.set(t.id, find(i)))
+
+  const seats: Seat[] = alive.map(({ ti, ...s }) => s)
+  const seatById = new Map(seats.map((s) => [s.id, s]))
+  const seatIndex = new Map(seats.map((s, i) => [s.id, i]))
+  const near: Layout['near'] = []
+  const links: Layout['links'] = []
+  for (let i = 0; i < seats.length; i++)
+    for (let j = i + 1; j < seats.length; j++) {
+      const a = seats[i]
+      const b = seats[j]
+      if (cluster.get(a.tableId) !== cluster.get(b.tableId)) continue
+      const d = Math.hypot(a.x - b.x, a.y - b.y)
+      if (d <= settings.earshot) near.push([i, j, nearWeight(d, settings.earshot)])
+      let link = d <= 1.0
+      if (!link && settings.coupleLink === 'close' && a.tableId === b.tableId) {
+        const opposite = (a.side === 'top' && b.side === 'bottom') || (a.side === 'bottom' && b.side === 'top')
+        link = opposite && Math.abs(a.lx - b.lx) <= 0.7
+      }
+      if (link) links.push([i, j])
+    }
+  return { seats, seatById, seatIndex, cluster, near, links, removed }
+}
+
+export function nearestSeat(layout: Layout, x: number, y: number, maxDist = 0.6): Seat | null {
+  let best: Seat | null = null
+  let bd = maxDist
+  for (const s of layout.seats) {
+    const d = Math.hypot(s.x - x, s.y - y)
+    if (d < bd) {
+      bd = d
+      best = s
+    }
+  }
+  return best
+}
+
+/** Axis-aligned bounds of a table in world space. */
+export function tableBounds(t: Table): { minX: number; minY: number; maxX: number; maxY: number } {
+  const pts = boundary(t)
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  for (const [x, y] of pts) {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x)
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y)
+  }
+  return { minX, minY, maxX, maxY }
+}
+
+/** Snap a dragged table's position so its edges meet those of nearby tables. */
+export function snapTable(t: Table, others: Table[], tolerance = 0.22): { x: number; y: number } {
+  const b = tableBounds(t)
+  let dx = 0
+  let dy = 0
+  let bx = tolerance
+  let by = tolerance
+  for (const o of others) {
+    const ob = tableBounds(o)
+    // only snap while the tables are roughly beside each other
+    const overlapY = b.minY < ob.maxY + 0.3 && b.maxY > ob.minY - 0.3
+    const overlapX = b.minX < ob.maxX + 0.3 && b.maxX > ob.minX - 0.3
+    const xs = overlapY ? [ob.minX - b.maxX, ob.maxX - b.minX, ob.minX - b.minX, ob.maxX - b.maxX, o.x - t.x] : []
+    const ys = overlapX ? [ob.minY - b.maxY, ob.maxY - b.minY, ob.minY - b.minY, ob.maxY - b.maxY, o.y - t.y] : []
+    for (const v of xs) if (Math.abs(v) < bx) { bx = Math.abs(v); dx = v }
+    for (const v of ys) if (Math.abs(v) < by) { by = Math.abs(v); dy = v }
+  }
+  return { x: t.x + dx, y: t.y + dy }
+}
