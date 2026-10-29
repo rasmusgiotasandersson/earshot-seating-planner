@@ -4,3 +4,8 @@ __pycache__/
 .venv/
 Thumbs.db
 desktop.ini
+target/
+node_modules/
+web/dist/
+web/src/engine-pkg/
+*.tsbuildinfo
