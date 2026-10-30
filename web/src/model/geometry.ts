@@ -156,10 +156,15 @@ function boundary(t: Table): [number, number][] {
   return pts.map(([lx, ly]) => toWorld(t, lx, ly))
 }
 
-export function nearWeight(dist: number, radius: number): number {
-  const R = Math.max(1.2, radius)
-  if (dist <= 1) return 1
-  return Math.max(0.25, 1 - (0.75 * (dist - 1)) / (R - 1))
+/**
+ * Who you would plausibly be in extended conversation with: the nearest neighbour on either side,
+ * the next nearest, and whoever sits across the table when it is narrow enough. Weight 0 means out of earshot.
+ */
+export function nearWeight(dist: number, facing: boolean): number {
+  if (dist <= 0.9) return 1
+  if (facing && dist <= 1.75) return dist <= 1.55 ? 0.5 : 0.3
+  if (dist <= 1.65) return 0.6
+  return 0
 }
 
 export interface PlanLike {
@@ -168,7 +173,7 @@ export interface PlanLike {
   decor: Decor[]
   removedSeats: Id[]
   room: Pick<Room, 'w' | 'h'>
-  settings: Pick<Settings, 'earshot' | 'coupleLink'>
+  settings: Pick<Settings, 'coupleLink'>
 }
 
 export function topoKey(seatIds: string[]): string {
@@ -245,7 +250,9 @@ export function computeLayout(doc: PlanLike): Layout {
       const b = seats[j]
       if (cluster.get(a.tableId) !== cluster.get(b.tableId)) continue
       const d = Math.hypot(a.x - b.x, a.y - b.y)
-      if (d <= settings.earshot) near.push([i, j, nearWeight(d, settings.earshot)])
+      const facing = Math.cos(a.angle - b.angle) < -0.7
+      const w = nearWeight(d, facing)
+      if (w > 0) near.push([i, j, w])
       let link = d <= 1.0
       if (!link && settings.coupleLink === 'close' && a.tableId === b.tableId) {
         const opposite = (a.side === 'top' && b.side === 'bottom') || (a.side === 'bottom' && b.side === 'top')

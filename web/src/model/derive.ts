@@ -10,7 +10,7 @@ export function useLayout(): Layout {
   return useMemo(
     () => computeLayout({ tables, compounds, decor, removedSeats, room, settings }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tables, compounds, decor, removedSeats, room.w, room.h, settings.earshot, settings.coupleLink],
+    [tables, compounds, decor, removedSeats, room.w, room.h, settings.coupleLink],
   )
 }
 
@@ -70,7 +70,7 @@ export function useView(): View {
   const snapLayout = useMemo(
     () => (snap ? computeLayout({ tables: snap.tables, compounds: snap.compounds, decor: snap.decor, removedSeats: snap.removedSeats, room: { w: snap.w, h: snap.h }, settings: doc.settings }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [snap, doc.settings.earshot, doc.settings.coupleLink],
+    [snap, doc.settings.coupleLink],
   )
   const useL = snapLayout ?? layout
   const seatingMap = seatingStep ? draft?.seating ?? arrangement?.seating ?? {} : {}

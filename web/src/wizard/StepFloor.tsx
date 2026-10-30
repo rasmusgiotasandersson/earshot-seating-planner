@@ -71,7 +71,7 @@ export function StepFloor() {
             <div className="inspector">
               <b>{selTables.length} tables selected</b>
               <button className="btn" onClick={() => update((d) => { joinTables(d, selTables) })}>Join into one table</button>
-              <p className="hint">A joined table has one name and one set of reservations, and everyone at it can hear everyone else within earshot.</p>
+              <p className="hint">A joined table has one name and one set of reservations. Neighbours and people facing each other across the join count as sitting together.</p>
             </div>
           )}
           {compound && (

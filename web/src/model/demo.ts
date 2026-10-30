@@ -121,7 +121,7 @@ export function makeDemo(): Doc {
     decor,
     removedSeats: [],
     room: { w: 20, h: 14, floor: 'planks', tableStyle: 'linen', chairStyle: 'chiavari', centerpieces: true, placeSettings: true, nameStyle: 'full' },
-    settings: { target: 0.5, earshot: 2.0, coupleLink: 'close', batch: 6, kids: { enabled: true, maxAge: 8, with: 'either' } },
+    settings: { target: 0.5, coupleLink: 'close', batch: 6, kids: { enabled: true, maxAge: 8, with: 'either' } },
     arrangements: [],
     currentId: null,
     cap: 52,

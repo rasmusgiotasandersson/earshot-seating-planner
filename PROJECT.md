@@ -14,7 +14,7 @@ The home screen lists events (each a seating plan with its own title) plus a rea
 4. **Seat rules.** Rules attach to the thing they are about, through a menu opened there: right-click (or click) a chair or a table on the plan, and hover to see what is reserved. A person, a group, a categorical label value or a numeric label range may be reserved to a chair, a table or a joined table, optionally with "no one else" at a table. Chairs are taken out and brought back from the same menu (taken-out chairs show as dashed outlines in the Floor plan and Seat rules steps, "Bring all back" restores every one). Chairs left in stay available to the optimiser. The side panel only lists reservations. Young children (below an age, from the Age label) sit next to a parent (either, mother or father), with a per-child override ("always", "never", or a different parent). Label rules seat similar guests together or spread them apart.
 5. **Seating.** One dial sets how much guests should know the people within earshot (default 50 %). *Generate* produces several arrangements; each is scored 0–100, ranked best-first or newest-first, and one is marked chosen. Arrangements store the floor plan they were made for. If the chair set is unchanged (tables merely moved), old arrangements map onto the new plan; if the chairs changed they are shown on their original plan with a notice and an option to restore it. Advanced "Look closer" colours guests by group, fit, or any label, highlights a label value, and shows couples, parent–child pairs and earshot. The cost curve is not shown to users; each run logs to the console at debug level.
 
-*Earshot* is geometric: two seats at the same (joined) table cluster within a radius can talk, nearer pairs weigh more.
+*Earshot* is the handful of people one would plausibly hold a real conversation with: the nearest neighbour on each side (full weight), the next nearest, and whoever sits directly across or diagonally across when the table is narrow (about 1.75 m between chairs at most; a wide table has no across). Only seats at the same table, or joined tables, can hear each other. There is no radius setting.
 
 **Optimiser.** Metropolis simulated annealing in Rust, compiled to WebAssembly and run in a Web Worker. The objective is that each person knows the dial's share of the people within earshot; label rules add to it. Hard constraints: reservations and couples (a couple moves as one unit onto a neighbour link, displacing whoever is there). Children next to a parent are a heavily weighted soft constraint, repaired by dedicated moves (a child follows its parents, or hops next to one).
 
@@ -28,6 +28,6 @@ The home screen lists events (each a seating plan with its own title) plus a rea
 ### Open
 
 - A guest dragged by hand can split a couple or leave a child away from a parent; the counts in "This arrangement" show it.
-- Earshot is geometric and per cluster of joined tables; two tables with an aisle between them never hear each other.
+- Two tables with an aisle between them never hear each other.
 - Traditional "lady to the gent's right" ordering is not modelled; couples are only kept linked.
 - A child next to a parent uses the same neighbour links as couples; a family of two parents plus children is not held together as a block, only each child to a parent.

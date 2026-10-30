@@ -392,7 +392,6 @@ export function PlanCanvas() {
 
           {showEarshot && focus && !ghost && seatingMode && (
             <g pointerEvents="none">
-              <circle cx={focus.x} cy={focus.y} r={doc.settings.earshot} fill="#5b8def" opacity={0.06} stroke="#5b8def" strokeOpacity={0.35} strokeWidth={0.02} strokeDasharray="0.1 0.08" />
               {earshotLines.map(({ other, w }) => {
                 const og = seating.seatGuest.get(other.id)
                 const known = focusGuest && og ? knows[gIndex.get(focusGuest)!]?.[gIndex.get(og)!] : undefined

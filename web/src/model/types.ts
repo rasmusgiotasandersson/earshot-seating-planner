@@ -124,8 +124,6 @@ export interface Room {
 export interface Settings {
   /** Default share of neighbours a guest should know. */
   target: number
-  /** Earshot radius in metres. */
-  earshot: number
   coupleLink: 'close' | 'side'
   /** Arrangements made per click on Generate. */
   batch: number
