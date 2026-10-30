@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { uid, useReadOnly, useStore } from '../model/store'
-import { deleteTables, describeWho, joinTables, rotateTables, seatLabel, selectionUnit, splitCompound, unitName } from '../model/units'
+import { useLayout } from '../model/derive'
+import { nearestOnTable } from '../model/geometry'
+import { deleteTables, describeWho, joinTables, rotateTables, seatLabel, selectionUnit, setSeatPresent, splitCompound, unitName } from '../model/units'
 import type { Doc, Id, Reservation, Who } from '../model/types'
 
 export type MenuTarget = { t: 'seat'; id: Id; spare: boolean } | { t: 'tables'; ids: Id[] }
@@ -82,6 +84,7 @@ export function PlanMenu({ target, x, y, step, onClose }: { target: MenuTarget; 
   const update = useStore((s) => s.update)
   const set = useStore((s) => s.set)
   const readOnly = useReadOnly()
+  const layout = useLayout()
   const [adding, setAdding] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x, y })
@@ -109,16 +112,36 @@ export function PlanMenu({ target, x, y, step, onClose }: { target: MenuTarget; 
   if (target.t === 'seat') {
     const seatId = target.id
     const rs = doc.reservations.filter((r) => r.where.t === 'seat' && r.where.id === seatId)
-    const removed = doc.removedSeats.includes(seatId)
+    const seat = layout.seatById.get(seatId) ?? layout.spare.find((x) => x.id === seatId)
+    const absent = !layout.seatById.has(seatId)
+    const home = seatId.slice(0, seatId.lastIndexOf(':'))
+    // another table close enough that this chair could face it instead (a corner where tables meet)
+    let neighbour: { id: string; name: string } | null = null
+    if (seat && !absent) {
+      let best = 0.95
+      for (const t of doc.tables) {
+        if (t.id === seat.tableId) continue
+        const [px, py] = nearestOnTable(t, seat.x, seat.y)
+        const dist = Math.hypot(px - seat.x, py - seat.y)
+        if (dist < best) { best = dist; neighbour = { id: t.id, name: t.name } }
+      }
+    }
+    const turnedTo = doc.turned[seatId]
     body = (
       <>
         <h4>{seatLabel(doc, seatId)}</h4>
-        {removed && <p className="small muted">This chair was taken out.</p>}
-        {!removed && <Reservations rs={rs} readOnly={readOnly} />}
-        {editing && !removed && (adding ? <ReserveForm where={{ t: 'seat', id: seatId }} table={false} onDone={() => setAdding(false)} /> : <button className="menu-item" onClick={() => setAdding(true)}>Reserve this chair…</button>)}
-        {editing && (
-          <button className="menu-item" onClick={() => { update((d) => { d.removedSeats = removed ? d.removedSeats.filter((s) => s !== seatId) : [...d.removedSeats, seatId] }); onClose() }}>
-            {removed ? 'Bring this chair back' : 'Remove this chair'}
+        {absent && <p className="small muted">No chair here.</p>}
+        {!absent && <Reservations rs={rs} readOnly={readOnly} />}
+        {editing && !absent && (adding ? <ReserveForm where={{ t: 'seat', id: seatId }} table={false} onDone={() => setAdding(false)} /> : <button className="menu-item" onClick={() => setAdding(true)}>Reserve this chair…</button>)}
+        {editing && !absent && turnedTo && (
+          <button className="menu-item" onClick={() => { update((d) => { delete d.turned[seatId] }); onClose() }}>Turn back to {unitName(doc, home)}</button>
+        )}
+        {editing && !absent && !turnedTo && neighbour && (
+          <button className="menu-item" onClick={() => { const n = neighbour!.id; update((d) => { d.turned[seatId] = n }); onClose() }}>Turn to face {neighbour.name}</button>
+        )}
+        {editing && seat && (
+          <button className="menu-item" onClick={() => { update((d) => setSeatPresent(d, seat, absent)); onClose() }}>
+            {absent ? 'Add a chair here' : 'Remove this chair'}
           </button>
         )}
       </>

@@ -33,7 +33,7 @@ export default function App() {
       } else if (!mod && step === 'floor' && e.key.toLowerCase() === 'r') {
         const d = e.shiftKey ? -15 : 15
         if (s.selTables.length) s.update((doc) => rotateTables(doc.tables.filter((t) => s.selTables.includes(t.id)), d))
-        else if (s.selDecor) s.update((doc) => { const t = doc.decor.find((x) => x.id === s.selDecor); if (t) t.rot = (t.rot + d + 360) % 360 })
+        else if (s.selDecor) s.update((doc) => { const t = doc.decor.find((x) => x.id === s.selDecor); if (t && t.kind !== 'door' && t.kind !== 'window') t.rot = (t.rot + d + 360) % 360 })
       }
     }
     window.addEventListener('keydown', onKey)

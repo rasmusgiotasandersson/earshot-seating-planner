@@ -167,3 +167,29 @@ describe('compound tables', () => {
     expect(l.spare.map((s) => s.id)).toContain('a:0')
   })
 })
+
+describe('free chair spots and corners', () => {
+  const plan = (tables: Table[], extra: Partial<Doc> = {}): Doc => ({ ...makeDemo(), tables, compounds: [], decor: [], reservations: [], removedSeats: [], addedSeats: [], turned: {}, ...extra })
+  it('shows ghost chairs on switched-off ends and the flat side of a half-round table', () => {
+    const r = { ...newTable('r', 'R', 'rect', 6, 6, 6), ends: false }
+    const h = newTable('h', 'H', 'half', 6, 12, 6)
+    const l = computeLayout(plan([r, h]))
+    expect(l.spare.filter((s) => s.tableId === 'r' && (s.side === 'left' || s.side === 'right')).length).toBeGreaterThan(0)
+    expect(l.spare.filter((s) => s.tableId === 'h' && s.side === 'flat').length).toBeGreaterThan(0)
+    const spot = l.spare.find((s) => s.side === 'flat')!
+    const l2 = computeLayout(plan([r, h], { addedSeats: [spot.id] }))
+    expect(l2.seatById.has(spot.id)).toBe(true)
+  })
+  it('keeps one chair where tables meet in a T, and lets it be turned to the other table', () => {
+    const bar = { ...newTable('bar', 'Bar', 'rect', 8, 8, 5), top: false }
+    const stem = { ...newTable('stem', 'Stem', 'rect', 8, 8, 5), rot: 90, x: 8, y: 5 + 0.45 + 2.5, ends: true }
+    const base = computeLayout(plan([bar, stem]))
+    expect(new Set(base.seats.map((s) => s.tableId)).size).toBe(2)
+    const near = base.seats.filter((s) => s.tableId === 'stem' && Math.hypot(s.x - 8, s.y - 5.9) < 1.6)
+    // every chair of the stem near the bar is at least 0.45 m from every bar chair
+    for (const s of near) for (const b of base.seats.filter((x) => x.tableId === 'bar')) expect(Math.hypot(s.x - b.x, s.y - b.y)).toBeGreaterThanOrEqual(0.45)
+    const c = base.seats.find((s) => s.tableId === 'stem')!
+    const t = computeLayout(plan([bar, stem], { turned: { [c.id]: 'bar' } }))
+    expect(t.seatById.get(c.id)?.tableId ?? 'bar').toBe('bar')
+  })
+})

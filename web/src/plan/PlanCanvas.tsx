@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { familyRequirements } from '../model/compile'
 import { categoryColors, fitColor, labelColor, numberRange } from '../model/colors'
 import { useKnows, useStats, useView } from '../model/derive'
-import { nearestSeat, snapTable, tableDims, toWorld } from '../model/geometry'
+import { nearestSeat, snapTable, snapToWall, tableDims, toWorld } from '../model/geometry'
 import { initials, shortNames, textOn } from '../model/names'
 import { rescore } from '../model/run'
 import { useReadOnly, useStep, useStore } from '../model/store'
 import type { Id } from '../model/types'
-import { compoundOf, describeWho, isAdditive, isMac, seatLabel, tableIdsOf, unitIdOf, unitName, unitTables } from '../model/units'
+import { setSeatPresent, compoundOf, describeWho, isAdditive, isMac, seatLabel, tableIdsOf, unitIdOf, unitName, unitTables } from '../model/units'
 import { PlanMenu, type MenuTarget } from './PlanMenu'
 import { Floor, FloorDefs } from './Floor'
 import { Chair, DecorShape, FurnitureDefs, PlaceSetting, TableBody } from './Furniture'
@@ -229,6 +229,7 @@ export function PlanCanvas() {
         if (c) {
           c.x = Math.round((wx - d.ox) * 20) / 20
           c.y = Math.round((wy - d.oy) * 20) / 20
+          snapToWall(c, dd.room)
         }
       }, 'move-' + d.id)
     } else if (d.kind === 'rotate') {
@@ -371,10 +372,12 @@ export function PlanCanvas() {
 
           {floorMode && layout.removed.map((r, i) => <Chair key={i} style={doc.room.chairStyle} x={r.x} y={r.y} angle={0} ghost />)}
           {(floorMode || rulesMode) && layout.spare.map((sp) => (
-            <g key={sp.id} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => menuAt(e, { t: 'seat', id: sp.id, spare: true })} onContextMenu={(e) => menuAt(e, { t: 'seat', id: sp.id, spare: true })} style={{ cursor: 'pointer' }}>
-              <title>{seatLabel(doc, sp.id)} — taken out. Click to bring it back.</title>
+            <g key={sp.id} onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { if (editing && e.button === 0) { e.stopPropagation(); update((d) => setSeatPresent(d, sp, true)) } }}
+              onContextMenu={(e) => menuAt(e, { t: 'seat', id: sp.id, spare: true })} style={{ cursor: editing ? 'copy' : 'default' }}>
+              <title>{editing ? 'Free spot: click to add a chair, right-click for more' : 'No chair here'}</title>
               <Chair style={doc.room.chairStyle} x={sp.x} y={sp.y} angle={sp.angle} ghost />
-              <circle cx={sp.x} cy={sp.y} r={0.27} fill="transparent" stroke="#5b8def" strokeWidth={0.025} strokeDasharray="0.07 0.06" opacity={0.8} />
+              <circle cx={sp.x} cy={sp.y} r={0.26} fill="#5b8def26" stroke="#5b8def" strokeWidth={0.045} strokeDasharray="0.09 0.07" />
             </g>
           ))}
 
@@ -488,7 +491,7 @@ export function PlanCanvas() {
               </g>
             )
           })()}
-          {editing && selD && (() => {
+          {editing && selD && selD.kind !== 'door' && selD.kind !== 'window' && (() => {
             const [hx, hy] = rotHandle(selD, Math.max(selD.w, selD.h) / 2)
             return <circle cx={hx} cy={hy} r={0.17} fill="#fff" stroke="#5b8def" strokeWidth={0.05} style={{ cursor: 'grab' }} onPointerDown={(e) => begin(e, { kind: 'rotate', id: selD.id, decor: true })} />
           })()}

@@ -62,7 +62,10 @@ export function deleteTables(d: Doc, ids: Id[]) {
   }
   d.compounds = d.compounds.filter((c) => !dead.has(c.id))
   d.reservations = d.reservations.filter((r) => !(r.where.t === 'table' && dead.has(r.where.id)))
-  d.removedSeats = d.removedSeats.filter((s) => !gone.has(s.slice(0, s.lastIndexOf(':'))))
+  const tableOf = (s: Id) => s.slice(0, s.lastIndexOf(':'))
+  d.removedSeats = d.removedSeats.filter((s) => !gone.has(tableOf(s)))
+  d.addedSeats = d.addedSeats.filter((s) => !gone.has(tableOf(s)))
+  for (const [seat, t] of Object.entries(d.turned)) if (gone.has(tableOf(seat)) || gone.has(t)) delete d.turned[seat]
   d.reservations = d.reservations.filter((r) => !(r.where.t === 'seat' && gone.has(r.where.id.slice(0, r.where.id.lastIndexOf(':')))))
 }
 
@@ -113,3 +116,10 @@ export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(
 export const MODIFIER_NAME = isMac ? '⌘' : 'Ctrl'
 /** The platform's "add to selection" gesture (also Shift, which works everywhere). */
 export const isAdditive = (e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => e.shiftKey || (isMac ? e.metaKey : e.ctrlKey)
+
+/** Put a chair in or take it out; `base` says whether its table side has chairs by default. */
+export function setSeatPresent(d: Doc, seat: { id: Id; base: boolean }, on: boolean) {
+  const without = (l: Id[]) => l.filter((x) => x !== seat.id)
+  if (seat.base) d.removedSeats = on ? without(d.removedSeats) : [...without(d.removedSeats), seat.id]
+  else d.addedSeats = on ? [...without(d.addedSeats), seat.id] : without(d.addedSeats)
+}

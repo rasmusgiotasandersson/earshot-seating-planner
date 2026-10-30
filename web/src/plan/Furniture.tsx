@@ -186,7 +186,7 @@ export function DecorShape({ c, selected }: { c: Decor; selected: boolean }) {
       )}
       {c.kind === 'dancefloor' && (
         <g>
-          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} rx={0.05} fill="url(#dance)" opacity={0.88} stroke="#ffffff40" strokeWidth={0.02} />
+          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} rx={0.05} fill="url(#dance)" stroke="#ffffff40" strokeWidth={0.02} />
           {Array.from({ length: Math.floor(c.w / 0.6) }, (_, i) =>
             Array.from({ length: Math.floor(c.h / 0.6) }, (_, j) => (
               <rect key={`${i}-${j}`} x={-c.w / 2 + 0.06 + i * 0.6} y={-c.h / 2 + 0.06 + j * 0.6} width={0.5} height={0.5} fill={(i + j) % 2 ? '#ffffff14' : '#ffffff05'} />
@@ -233,7 +233,7 @@ export function DecorShape({ c, selected }: { c: Decor; selected: boolean }) {
       )}
       {c.kind === 'rug' && (
         <g>
-          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} rx={0.05} fill="#7a2f45" opacity={0.85} stroke="#d9b86a" strokeWidth={0.04} />
+          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} rx={0.05} fill="#7a2f45" stroke="#d9b86a" strokeWidth={0.04} />
           <rect x={-c.w / 2 + 0.2} y={-c.h / 2 + 0.2} width={c.w - 0.4} height={c.h - 0.4} fill="none" stroke="#d9b86a" strokeWidth={0.015} />
         </g>
       )}

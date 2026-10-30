@@ -85,6 +85,8 @@ export interface Table {
   top: boolean
   bottom: boolean
   ends: boolean
+  /** half-round only: chairs along the flat side */
+  flat?: boolean
 }
 
 /** Tables designated as one table: they share reservations and hear each other. */
@@ -140,6 +142,8 @@ export interface PlanSnapshot {
   compounds?: Compound[]
   decor: Decor[]
   removedSeats: Id[]
+  addedSeats?: Id[]
+  turned?: Record<Id, Id>
   w: number
   h: number
 }
@@ -172,6 +176,10 @@ export interface Doc {
   decor: Decor[]
   /** Chairs taken out of the plan by hand. */
   removedSeats: Id[]
+  /** Chairs added by hand where a table side has none by default. */
+  addedSeats: Id[]
+  /** chair id -> the table it was turned to face and belong to */
+  turned: Record<Id, Id>
   room: Room
   settings: Settings
   arrangements: Arrangement[]
@@ -200,6 +208,8 @@ export interface Seat {
   side: string
   /** position along the table's own x axis, for across/diagonal couple links */
   lx: number
+  /** present by default on its table (its side is switched on) */
+  base: boolean
 }
 
 export interface Layout {

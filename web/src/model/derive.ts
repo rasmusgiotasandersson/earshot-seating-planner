@@ -6,11 +6,11 @@ import { useStep, useStore } from './store'
 import type { Arrangement, Compound, Decor, Doc, Id, Layout, Table } from './types'
 
 export function useLayout(): Layout {
-  const { tables, compounds, decor, room, settings, removedSeats } = useStore((s) => s.doc)
+  const { tables, compounds, decor, room, settings, removedSeats, addedSeats, turned } = useStore((s) => s.doc)
   return useMemo(
-    () => computeLayout({ tables, compounds, decor, removedSeats, room, settings }),
+    () => computeLayout({ tables, compounds, decor, removedSeats, addedSeats, turned, room, settings }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tables, compounds, decor, removedSeats, room.w, room.h, settings.coupleLink],
+    [tables, compounds, decor, removedSeats, addedSeats, turned, room.w, room.h, settings.coupleLink],
   )
 }
 
@@ -68,7 +68,7 @@ export function useView(): View {
   const mismatch = !!arrangement && arrangement.topo !== layout.topo
   const snap = mismatch ? arrangement!.plan : null
   const snapLayout = useMemo(
-    () => (snap ? computeLayout({ tables: snap.tables, compounds: snap.compounds, decor: snap.decor, removedSeats: snap.removedSeats, room: { w: snap.w, h: snap.h }, settings: doc.settings }) : null),
+    () => (snap ? computeLayout({ tables: snap.tables, compounds: snap.compounds, decor: snap.decor, removedSeats: snap.removedSeats, addedSeats: snap.addedSeats, turned: snap.turned, room: { w: snap.w, h: snap.h }, settings: doc.settings }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [snap, doc.settings.coupleLink],
   )

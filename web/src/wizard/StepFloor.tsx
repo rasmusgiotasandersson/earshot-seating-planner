@@ -1,5 +1,5 @@
 import { useLayout } from '../model/derive'
-import { chairTotal, newTable, resizeForSeats } from '../model/geometry'
+import { chairTotal, snapToWall, newTable, resizeForSeats } from '../model/geometry'
 import { uid, useReadOnly, useStore } from '../model/store'
 import type { ChairStyle, DecorKind, FloorStyle, Table, TableKind, TableStyle } from '../model/types'
 import { FLOORS } from '../plan/Floor'
@@ -64,9 +64,7 @@ export function StepFloor() {
             <button className="btn grow" onClick={() => addTable('half')}>◗ Half-round</button>
           </div>
           <p className="hint">Drag tables to move them and the ↻ handle to rotate. Push tables together and chairs that no longer fit disappear. {MODIFIER_NAME}-click or Shift-click selects several tables; right-click for more, such as joining them into one table. Right-click a chair to take it out or bring it back.</p>
-          {doc.removedSeats.length > 0 && (
-            <p className="hint">{doc.removedSeats.length} {doc.removedSeats.length === 1 ? 'chair is' : 'chairs are'} taken out (dashed outlines on the plan; click one to bring it back). <button className="link" onClick={() => update((d) => { d.removedSeats = [] })}>Bring all back</button></p>
-          )}
+          <p className="hint">Dashed outlines are free spots where a chair would fit: click one to add a chair. Where tables meet, right-click a chair to turn it towards the other table.{doc.removedSeats.length > 0 && <> <button className="link" onClick={() => update((d) => { d.removedSeats = [] })}>Bring back the {doc.removedSeats.length} taken out</button></>}</p>
           {selTables.length > 1 && !compound && (
             <div className="inspector">
               <b>{selTables.length} tables selected</b>
@@ -99,6 +97,11 @@ export function StepFloor() {
               ) : (
                 <Field label="Diameter (m)"><Num value={t.w} min={0.8} max={12} step={0.1} onChange={(v) => patchT((x) => { x.w = x.h = v }, 'tw')} /></Field>
               )}
+              {t.kind === 'half' && (
+                <div className="row checks">
+                  <label><input type="checkbox" checked={!!t.flat} onChange={(e) => patchT((x) => { x.flat = e.target.checked })} /> chairs along the flat side</label>
+                </div>
+              )}
               {t.kind === 'rect' && (
                 <div className="row checks">
                   <label><input type="checkbox" checked={t.top} onChange={(e) => patchT((x) => { x.top = e.target.checked })} /> chairs on top</label>
@@ -123,7 +126,7 @@ export function StepFloor() {
         <Section title="Room furniture">
           <div className="chips">
             {DECOR.map((x) => (
-              <button key={x.kind} className="chip" onClick={() => { const id = uid(); update((d) => d.decor.push({ id, kind: x.kind, name: x.name, x: d.room.w / 2, y: d.room.h / 2, w: x.w, h: x.h, rot: 0 })); set({ selDecor: id, selTables: [] }) }}>+ {x.name}</button>
+              <button key={x.kind} className="chip" onClick={() => { const id = uid(); update((d) => { const c = { id, kind: x.kind, name: x.name, x: d.room.w / 2, y: d.room.h / 2, w: x.w, h: x.h, rot: 0 }; snapToWall(c, d.room); d.decor.push(c) }); set({ selDecor: id, selTables: [] }) }}>+ {x.name}</button>
             ))}
           </div>
           {dc ? (
@@ -132,7 +135,7 @@ export function StepFloor() {
               <div className="grid3">
                 <Field label="Width"><Num value={dc.w} min={0.2} max={30} step={0.1} onChange={(v) => patchD((x) => { x.w = v }, 'dw')} /></Field>
                 <Field label="Depth"><Num value={dc.h} min={0.2} max={30} step={0.1} onChange={(v) => patchD((x) => { x.h = v }, 'dh')} /></Field>
-                <Field label="Rotation"><Num value={dc.rot} min={0} max={359} step={5} onChange={(v) => patchD((x) => { x.rot = v }, 'dr')} /></Field>
+                {dc.kind !== 'door' && dc.kind !== 'window' && <Field label="Rotation"><Num value={dc.rot} min={0} max={359} step={5} onChange={(v) => patchD((x) => { x.rot = v }, 'dr')} /></Field>}
               </div>
               <button className="btn danger" onClick={() => { update((d) => { d.decor = d.decor.filter((y) => y.id !== dc.id) }); set({ selDecor: null }) }}>Delete</button>
             </div>
@@ -143,8 +146,8 @@ export function StepFloor() {
 
         <Section title="Room and style">
           <div className="grid2">
-            <Field label="Width (m)"><Num value={room.w} min={4} max={80} step={0.5} onChange={(v) => update((d) => { d.room.w = v }, 'rw')} /></Field>
-            <Field label="Depth (m)"><Num value={room.h} min={4} max={80} step={0.5} onChange={(v) => update((d) => { d.room.h = v }, 'rh')} /></Field>
+            <Field label="Width (m)"><Num value={room.w} min={4} max={80} step={0.5} onChange={(v) => update((d) => { d.room.w = v; d.decor.forEach((c) => snapToWall(c, d.room)) }, 'rw')} /></Field>
+            <Field label="Depth (m)"><Num value={room.h} min={4} max={80} step={0.5} onChange={(v) => update((d) => { d.room.h = v; d.decor.forEach((c) => snapToWall(c, d.room)) }, 'rh')} /></Field>
           </div>
           <Field label="Floor">
             <select value={room.floor} onChange={(e) => update((d) => { d.room.floor = e.target.value as FloorStyle })}>

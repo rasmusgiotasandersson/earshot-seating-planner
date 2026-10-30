@@ -12,7 +12,7 @@ export function blankDoc(): Doc {
   return {
     ...d,
     cap: null, guests: [], groups: [], labels: [], exceptions: [], rules: [], reservations: [],
-    tables: [], compounds: [], decor: [], removedSeats: [], arrangements: [], currentId: null,
+    tables: [], compounds: [], decor: [], removedSeats: [], addedSeats: [], turned: {}, arrangements: [], currentId: null,
     room: { ...d.room, w: 18, h: 12 },
   }
 }
@@ -37,7 +37,7 @@ function load(): Saved {
   }
   const events = (saved?.events ?? []).filter((e) => e.id !== EXAMPLE_ID)
   const docs = { ...(saved?.docs ?? {}) }
-  for (const k of Object.keys(docs)) docs[k] = { ...docs[k], compounds: docs[k].compounds ?? [] }
+  for (const k of Object.keys(docs)) docs[k] = { ...docs[k], compounds: docs[k].compounds ?? [], addedSeats: docs[k].addedSeats ?? [], turned: docs[k].turned ?? {} }
   // The example always shows the current demo data; only generated arrangements are kept.
   const old = docs[EXAMPLE_ID]
   docs[EXAMPLE_ID] = { ...makeDemo(), arrangements: old?.arrangements ?? [], currentId: old?.currentId ?? null }

@@ -39,6 +39,8 @@ export function StepSeating() {
     d.tables = structuredClone(a.plan.tables)
     d.decor = structuredClone(a.plan.decor)
     d.removedSeats = [...a.plan.removedSeats]
+    d.addedSeats = [...(a.plan.addedSeats ?? [])]
+    d.turned = { ...(a.plan.turned ?? {}) }
     d.room.w = a.plan.w
     d.room.h = a.plan.h
   })
