@@ -50,6 +50,17 @@ fn half() -> f64 {
     0.5
 }
 
+/// A child who must sit next to (linked to) one of the listed parents.
+#[derive(Deserialize, Clone, Debug)]
+pub struct Requirement {
+    pub child: usize,
+    pub parents: Vec<usize>,
+}
+
+fn four() -> f64 {
+    4.0
+}
+
 #[derive(Deserialize, Clone, Debug)]
 pub struct Problem {
     /// Number of seats. Seats beyond the guest count stay empty.
@@ -83,6 +94,11 @@ pub struct Problem {
     pub person_target: Vec<Option<f64>>,
     #[serde(default)]
     pub rules: Vec<Rule>,
+    /// Children that must sit next to a parent; violations cost `family_weight` each.
+    #[serde(default)]
+    pub requirements: Vec<Requirement>,
+    #[serde(default = "four")]
+    pub family_weight: f64,
     /// Weight of the "know the right share of neighbours" term.
     #[serde(default = "one")]
     pub knowledge_weight: f64,

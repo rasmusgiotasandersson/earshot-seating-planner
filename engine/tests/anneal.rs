@@ -105,3 +105,18 @@ fn evaluate_handles_unseated_guests() {
     assert_eq!(r.assignment[3], -1);
     assert!((r.mean_fraction - 1.0).abs() < 1e-9);
 }
+
+#[test]
+fn children_sit_next_to_a_parent() {
+    let mut p = problem(&[6, 6, 6, 6], 4, 7, 0.5);
+    // person 0 is a parent in couple (0, 6); child 12 must sit next to 0 or 6; child 18 next to 1 (a single)
+    p.couples = vec![(0, 6)];
+    p.requirements = serde_json::from_value(serde_json::json!([
+        {"child": 12, "parents": [0, 6]}, {"child": 18, "parents": [1]}, {"child": 13, "parents": [0]}
+    ])).unwrap();
+    let a = run(&p, 4);
+    let r = a.report(&a.best);
+    assert_eq!(r.family_total, 3);
+    assert_eq!(r.family_met, 3, "all children next to a parent");
+    assert_eq!(r.couples_together, 1);
+}

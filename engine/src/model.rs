@@ -33,6 +33,11 @@ pub struct Model {
     pub rules: Vec<CRule>,
     kw: f64,
     pub has_table_rule: bool,
+    /// Allowed parents per child (empty = no requirement).
+    pub req_parents: Vec<Vec<usize>>,
+    /// Children who depend on this person being next to them.
+    pub dependents: Vec<Vec<usize>>,
+    family_weight: f64,
 }
 
 #[derive(Clone)]
@@ -129,6 +134,17 @@ impl Model {
             rules.push(CRule { kind: r.kind, weight: r.weight, scope: r.scope, values: r.values.clone(), range });
         }
         let has_table_rule = rules.iter().any(|r| r.scope == Scope::Table);
+        let mut req_parents = vec![Vec::new(); s];
+        let mut dependents = vec![Vec::new(); s];
+        for r in &p.requirements {
+            if r.child >= n || r.parents.iter().any(|&x| x >= n) {
+                return Err("requirements: person index out of range".into());
+            }
+            req_parents[r.child] = r.parents.clone();
+            for &par in &r.parents {
+                dependents[par].push(r.child);
+            }
+        }
         Ok(Model {
             s,
             n,
@@ -146,6 +162,9 @@ impl Model {
             rules,
             kw: p.knowledge_weight,
             has_table_rule,
+            req_parents,
+            dependents,
+            family_weight: p.family_weight,
         })
     }
 
@@ -220,19 +239,28 @@ impl Model {
         }
     }
 
+    /// Is the child at `seat` linked to a seat holding one of its parents?
+    pub fn family_met(&self, st: &State, seat: usize) -> bool {
+        let p = st.person_at[seat];
+        self.link_set[seat].iter().any(|&j| self.req_parents[p].contains(&st.person_at[j]))
+    }
+
     /// Per-seat energy split into (knowledge, one entry per rule).
     pub fn seat_parts(&self, st: &State, seat: usize, rules_out: &mut [f64]) -> f64 {
         let p = st.person_at[seat];
         if p >= self.n {
             return 0.0;
         }
-        let know = match self.known_fraction(st, seat) {
+        let mut know = match self.known_fraction(st, seat) {
             Some(f) => {
                 let d = f - self.target_for(p, seat);
                 self.kw * d * d
             }
             None => 0.0,
         };
+        if !self.req_parents[p].is_empty() && !self.family_met(st, seat) {
+            know += self.family_weight;
+        }
         for (ri, r) in self.rules.iter().enumerate() {
             let mut acc = 0.0;
             let mut tot = 0.0;

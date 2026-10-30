@@ -51,6 +51,8 @@ pub struct Report {
     pub mean_fraction: f64,
     pub couples_together: usize,
     pub couples_total: usize,
+    pub family_met: usize,
+    pub family_total: usize,
     /// Seat per guest, -1 if unseated.
     pub assignment: Vec<i64>,
 }
@@ -63,6 +65,8 @@ pub struct Annealer {
     pub best: State,
     pub best_energy: f64,
     movable: Vec<usize>,
+    has_family: bool,
+    children: Vec<usize>,
     stamp: Vec<u32>,
     epoch: u32,
     pub steps_done: u64,
@@ -85,6 +89,8 @@ impl Annealer {
         let movable = (0..m.n)
             .filter(|&p| m.allowed_count[p] > 1 || (m.partner[p] != NONE && m.allowed_count[m.partner[p]] > 1))
             .collect();
+        let children: Vec<usize> = (0..m.n).filter(|&p| !m.req_parents[p].is_empty()).collect();
+        let has_family = !children.is_empty();
         let s = m.s;
         Ok(Annealer {
             best: st.clone(),
@@ -94,6 +100,8 @@ impl Annealer {
             rng,
             energy,
             movable,
+            has_family,
+            children,
             stamp: vec![0; s],
             epoch: 0,
             steps_done: 0,
@@ -220,6 +228,71 @@ impl Annealer {
 
     /// Propose a move as (person, new seat) pairs forming a permutation over the touched seats.
     fn propose(&mut self) -> Option<Vec<(usize, usize)>> {
+        let mut mv = self.propose_core()?;
+        if self.has_family {
+            self.attach_children(&mut mv);
+        }
+        Some(mv)
+    }
+
+    /// Move a child next to one of its parents, swapping with whoever single sits there.
+    fn repair_child(&mut self) -> Option<Vec<(usize, usize)>> {
+        let m = &self.m;
+        let c = self.children[self.rng.below(self.children.len())];
+        let par = m.req_parents[c][self.rng.below(m.req_parents[c].len())];
+        let links = &m.link_set[self.st.seat_of[par]];
+        if links.is_empty() {
+            return None;
+        }
+        let t = links[self.rng.below(links.len())];
+        let q = self.st.person_at[t];
+        let cs = self.st.seat_of[c];
+        if q == c || m.partner[q] != NONE {
+            return None;
+        }
+        if !m.may_sit(c, t) || !m.may_sit(q, cs) {
+            return None;
+        }
+        Some(vec![(c, t), (q, cs)])
+    }
+
+    /// When parents move, bring their children along to a seat next to the parent's new seat.
+    fn attach_children(&mut self, mv: &mut Vec<(usize, usize)>) {
+        let base = mv.len();
+        for i in 0..base {
+            let (par, new_seat) = mv[i];
+            for k in 0..self.m.dependents[par].len() {
+                let c = self.m.dependents[par][k];
+                if self.rng.below(10) < 3 || mv.iter().any(|&(x, _)| x == c) {
+                    continue;
+                }
+                let links = &self.m.link_set[new_seat];
+                if links.is_empty() {
+                    continue;
+                }
+                let t = links[self.rng.below(links.len())];
+                let q = self.st.person_at[t];
+                let cs = self.st.seat_of[c];
+                let busy = mv.iter().any(|&(x, s)| x == q || s == t || s == cs);
+                if busy || self.m.partner[q] != NONE || !self.m.may_sit(c, t) || !self.m.may_sit(q, cs) {
+                    continue;
+                }
+                // the seats being swapped must not be part of the parents' own move
+                if mv.iter().any(|&(x, _)| self.st.seat_of[x] == t || self.st.seat_of[x] == cs) {
+                    continue;
+                }
+                mv.push((c, t));
+                mv.push((q, cs));
+            }
+        }
+    }
+
+    fn propose_core(&mut self) -> Option<Vec<(usize, usize)>> {
+        if self.has_family && self.rng.below(6) == 0 {
+            if let Some(mv) = self.repair_child() {
+                return Some(mv);
+            }
+        }
         if self.movable.is_empty() {
             return None;
         }
@@ -310,6 +383,9 @@ impl Annealer {
         for &(p, t) in &mv {
             touched.push(self.st.seat_of[p]);
             touched.push(t);
+            for &c in &self.m.dependents[p] {
+                touched.push(self.st.seat_of[c]);
+            }
         }
         let old: Vec<(usize, usize)> = mv.iter().map(|&(p, _)| (p, self.st.seat_of[p])).collect();
         let mut affected = Vec::with_capacity(32);
@@ -403,7 +479,18 @@ impl Annealer {
                 }
             }
         }
+        let (mut family_met, mut family_total) = (0, 0);
+        for p in 0..m.n {
+            if !m.req_parents[p].is_empty() && st.seat_of[p] != NONE {
+                family_total += 1;
+                if m.family_met(st, st.seat_of[p]) {
+                    family_met += 1;
+                }
+            }
+        }
         Report {
+            family_met,
+            family_total,
             energy: knowledge + rules.iter().sum::<f64>(),
             knowledge,
             rules,
