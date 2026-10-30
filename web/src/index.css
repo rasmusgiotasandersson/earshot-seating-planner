@@ -222,3 +222,6 @@ details.advanced summary { cursor: pointer; color: var(--muted); font-size: 13px
 .plan-menu .menu-form { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; }
 .plan-menu .menu-form .row { display: flex; gap: 6px; align-items: center; }
 .plan-menu .menu-form .narrow { width: 64px; }
+
+.spare-spot { opacity: 0; transition: opacity 0.12s; }
+.spare-spot:hover, .spare-spot.all { opacity: 1; }

@@ -8,6 +8,8 @@ import { StepNav } from './common'
 export function StepRules() {
   const doc = useStore((s) => s.doc)
   const update = useStore((s) => s.update)
+  const set = useStore((s) => s.set)
+  const showSpare = useStore((s) => s.showSpare)
   const readOnly = useReadOnly()
   const layout = useLayout()
   const k = doc.settings.kids
@@ -33,6 +35,7 @@ export function StepRules() {
           ) : (
             <p className="small muted">Nothing is reserved yet.</p>
           )}
+          <label className="check"><input type="checkbox" checked={showSpare} onChange={(e) => set({ showSpare: e.target.checked })} /> Show all free chair spots</label>
           <p className="small muted">
             {layout.seats.length} chairs for {doc.guests.length} guests.
             {doc.removedSeats.length > 0 && <> {doc.removedSeats.length} taken out. <button className="link" onClick={() => update((d) => { d.removedSeats = [] })}>Bring all back</button></>}

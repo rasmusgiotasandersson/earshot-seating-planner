@@ -11,7 +11,7 @@ export function blankDoc(): Doc {
   const d = makeDemo()
   return {
     ...d,
-    cap: null, guests: [], groups: [], labels: [], exceptions: [], rules: [], reservations: [],
+    cap: null, guests: [], groups: [{ id: uid(), name: 'Hosts', color: '#e0a526', intra: 'everyone' }], labels: [], exceptions: [], rules: [], reservations: [],
     tables: [], compounds: [], decor: [], removedSeats: [], addedSeats: [], turned: {}, arrangements: [], currentId: null,
     room: { ...d.room, w: 18, h: 12 },
   }
@@ -68,6 +68,8 @@ interface Store {
   showCouples: boolean
   showFamilies: boolean
   showEarshot: boolean
+  /** Advanced: draw every free chair spot, not only the one under the pointer. */
+  showSpare: boolean
   rank: 'score' | 'time'
   run: { running: boolean; index: number; total: number; progress: number; error: string | null }
 
@@ -121,6 +123,7 @@ export const useStore = create<Store>((set, get) => {
     showCouples: false,
     showFamilies: false,
     showEarshot: false,
+    showSpare: false,
     rank: 'score',
     run: emptyRun,
 

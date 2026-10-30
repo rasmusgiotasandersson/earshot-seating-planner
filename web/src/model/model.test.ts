@@ -87,6 +87,16 @@ describe('compile', () => {
     expect(k[idx(d, 'Luke Skywalker')][idx(d, 'Yoda')]).toBe(false)
     expect(k[idx(d, 'Grogu')][idx(d, 'Din Djarin')]).toBe(true)
   })
+  it('a group marked everyone knows every guest, unless an exception says otherwise', () => {
+    const d = makeDemo()
+    d.groups[0].intra = 'everyone'
+    let k = resolveKnows(d)
+    const host = d.guests.findIndex((g) => g.groupId === d.groups[0].id)
+    expect(d.guests.every((_, j) => j === host || k[host][j])).toBe(true)
+    d.exceptions.push({ id: 'x', a: { t: 'guest', id: d.guests[host].id }, b: { t: 'guest', id: d.guests[idx(d, 'Yoda')].id }, knows: false })
+    k = resolveKnows(d)
+    expect(k[host][idx(d, 'Yoda')]).toBe(false)
+  })
   it('reports too few seats', () => {
     const d = makeDemo()
     d.tables = [round('a', 5, 5)]

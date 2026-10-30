@@ -83,6 +83,7 @@ function People({ onOpen }: { onOpen: (id: Id) => void }) {
             <select value={intra} onChange={(e) => setIntra(e.target.value as Group['intra'])}>
               <option value="know">all know each other</option>
               <option value="strangers">don't know each other</option>
+              <option value="everyone">know everyone</option>
             </select>
           </label>
           <button className="btn primary" disabled={!name.trim()} onClick={addGroup}>Add group</button>
@@ -133,6 +134,7 @@ function GroupCard({ group, onOpen }: { group: Group; onOpen: (id: Id) => void }
       <select className="intra" value={group.intra} onChange={(e) => patch((x) => { x.intra = e.target.value as Group['intra'] })}>
         <option value="know">Everyone in this group knows each other</option>
         <option value="strangers">Nobody in this group knows each other</option>
+        <option value="everyone">Everyone in this group knows every guest</option>
       </select>
       <div className="chips">
         {members.map((g) => {

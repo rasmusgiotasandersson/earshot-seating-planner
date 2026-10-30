@@ -27,6 +27,7 @@ export function StepFloor() {
   const selTables = useStore((s) => s.selTables)
   const selDecor = useStore((s) => s.selDecor)
   const set = useStore((s) => s.set)
+  const showSpare = useStore((s) => s.showSpare)
   const readOnly = useReadOnly()
   const layout = useLayout()
   const { room } = doc
@@ -64,7 +65,8 @@ export function StepFloor() {
             <button className="btn grow" onClick={() => addTable('half')}>◗ Half-round</button>
           </div>
           <p className="hint">Drag tables to move them and the ↻ handle to rotate. Push tables together and chairs that no longer fit disappear. {MODIFIER_NAME}-click or Shift-click selects several tables; right-click for more, such as joining them into one table. Right-click a chair to take it out or bring it back.</p>
-          <p className="hint">Dashed outlines are free spots where a chair would fit: click one to add a chair. Where tables meet, right-click a chair to turn it towards the other table.{doc.removedSeats.length > 0 && <> <button className="link" onClick={() => update((d) => { d.removedSeats = [] })}>Bring back the {doc.removedSeats.length} taken out</button></>}</p>
+          <p className="hint">Hover beside a table to see a free spot where a chair would fit: click it to add a chair. Where tables meet, right-click a chair to turn it towards the other table.{doc.removedSeats.length > 0 && <> <button className="link" onClick={() => update((d) => { d.removedSeats = [] })}>Bring back the {doc.removedSeats.length} taken out</button></>}</p>
+          <label className="check"><input type="checkbox" checked={showSpare} onChange={(e) => set({ showSpare: e.target.checked })} /> Show all free chair spots</label>
           {selTables.length > 1 && !compound && (
             <div className="inspector">
               <b>{selTables.length} tables selected</b>

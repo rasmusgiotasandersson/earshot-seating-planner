@@ -4,8 +4,8 @@ export interface Group {
   id: Id
   name: string
   color: string
-  /** How the people inside the group relate by default. */
-  intra: 'know' | 'strangers'
+  /** How the people inside the group relate by default; 'everyone' also knows every guest outside it. */
+  intra: 'know' | 'strangers' | 'everyone'
 }
 
 export type LabelKind = 'category' | 'number'

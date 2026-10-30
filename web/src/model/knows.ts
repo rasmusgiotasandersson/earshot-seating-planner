@@ -23,7 +23,7 @@ function matchesRef(g: Guest, r: Ref): boolean {
 }
 
 /**
- * Who knows whom. Start from "same group knows each other"; apply exceptions from least to most
+ * Who knows whom. Start from "same group knows each other" (a group marked 'everyone' knows all guests); apply exceptions from least to most
  * specific (group-group, person-group, person-person), list order breaking ties; couples always know
  * each other. Returns knows[i][j] indexed like doc.guests.
  */
@@ -32,9 +32,14 @@ export function resolveKnows(doc: Doc): boolean[][] {
   const n = gs.length
   const k: boolean[][] = Array.from({ length: n }, () => new Array(n).fill(false))
   const strangers = new Set(doc.groups.filter((g) => g.intra === 'strangers').map((g) => g.id))
+  const everyone = new Set(doc.groups.filter((g) => g.intra === 'everyone').map((g) => g.id))
   for (let i = 0; i < n; i++)
     for (let j = 0; j < n; j++)
-      k[i][j] = i !== j && gs[i].groupId !== null && gs[i].groupId === gs[j].groupId && !strangers.has(gs[i].groupId!)
+      k[i][j] =
+        i !== j &&
+        ((gs[i].groupId !== null && gs[i].groupId === gs[j].groupId && !strangers.has(gs[i].groupId!)) ||
+          (gs[i].groupId !== null && everyone.has(gs[i].groupId!)) ||
+          (gs[j].groupId !== null && everyone.has(gs[j].groupId!)))
   const spec = (e: { a: Ref; b: Ref }) => (e.a.t === 'guest' ? 1 : 0) + (e.b.t === 'guest' ? 1 : 0)
   const ordered = doc.exceptions.map((e, i) => ({ e, i })).sort((x, y) => spec(x.e) - spec(y.e) || x.i - y.i)
   for (const { e } of ordered) {
