@@ -211,7 +211,7 @@ export function DecorShape({ c, selected }: { c: Decor; selected: boolean }) {
       {c.kind === 'door' && (
         <g>
           <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} fill="#e9d9b6" stroke="#6b5430" strokeWidth={0.02} />
-          <path d={`M${-c.w / 2} ${c.h / 2}A${c.w} ${c.w} 0 0 1 0 ${-c.w + c.h / 2}`} fill="none" stroke="#6b5430" strokeWidth={0.015} strokeDasharray="0.06 0.05" />
+          <path transform={`scale(${c.flip ? -1 : 1} ${c.outward ? -1 : 1})`} d={`M${-c.w / 2} ${c.h / 2}A${c.w} ${c.w} 0 0 1 0 ${-c.w + c.h / 2}`} fill="none" stroke="#6b5430" strokeWidth={0.015} strokeDasharray="0.06 0.05" />
           <text y={-0.35} textAnchor="middle" fontSize={0.22} fill="#fff" stroke="#00000088" strokeWidth={0.03} paintOrder="stroke" fontWeight={600}>{c.name}</text>
         </g>
       )}

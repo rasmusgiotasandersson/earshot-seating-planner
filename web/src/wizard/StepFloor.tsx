@@ -137,6 +137,12 @@ export function StepFloor() {
                 <Field label="Depth"><Num value={dc.h} min={0.2} max={30} step={0.1} onChange={(v) => patchD((x) => { x.h = v }, 'dh')} /></Field>
                 {dc.kind !== 'door' && dc.kind !== 'window' && <Field label="Rotation"><Num value={dc.rot} min={0} max={359} step={5} onChange={(v) => patchD((x) => { x.rot = v }, 'dr')} /></Field>}
               </div>
+              {dc.kind === 'door' && (
+                <div className="grid2">
+                  <Field label="Opens"><select value={dc.outward ? 'out' : 'in'} onChange={(e) => patchD((x) => { x.outward = e.target.value === 'out' }, 'do')}><option value="in">Into the room</option><option value="out">Out of the room</option></select></Field>
+                  <Field label="Hinges"><select value={dc.flip ? 'right' : 'left'} onChange={(e) => patchD((x) => { x.flip = e.target.value === 'right' }, 'df')}><option value="left">On the left</option><option value="right">On the right</option></select></Field>
+                </div>
+              )}
               <button className="btn danger" onClick={() => { update((d) => { d.decor = d.decor.filter((y) => y.id !== dc.id) }); set({ selDecor: null }) }}>Delete</button>
             </div>
           ) : (

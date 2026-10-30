@@ -106,6 +106,10 @@ export interface Decor {
   w: number
   h: number
   rot: number
+  /** door: hinges on the right instead of the left, seen from inside the room */
+  flip?: boolean
+  /** door: opens out of the room instead of into it */
+  outward?: boolean
 }
 
 export type FloorStyle = 'planks' | 'checker' | 'tiles' | 'carpet' | 'concrete' | 'marble'
