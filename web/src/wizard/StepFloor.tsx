@@ -5,6 +5,7 @@ import type { ChairStyle, DecorKind, FloorStyle, Table, TableKind, TableStyle } 
 import { FLOORS } from '../plan/Floor'
 import { CHAIR_STYLES, TABLE_STYLES } from '../plan/Furniture'
 import { Field, Num, Section } from '../panels/ui'
+import { compoundOf, deleteTables, joinTables, MODIFIER_NAME, selectionUnit, splitCompound } from '../model/units'
 import { StepNav } from './common'
 
 const DECOR: { kind: DecorKind; name: string; w: number; h: number }[] = [
@@ -23,13 +24,16 @@ const DECOR: { kind: DecorKind; name: string; w: number; h: number }[] = [
 export function StepFloor() {
   const doc = useStore((s) => s.doc)
   const update = useStore((s) => s.update)
-  const selTable = useStore((s) => s.selTable)
+  const selTables = useStore((s) => s.selTables)
   const selDecor = useStore((s) => s.selDecor)
   const set = useStore((s) => s.set)
   const readOnly = useReadOnly()
   const layout = useLayout()
   const { room } = doc
-  const t = doc.tables.find((x) => x.id === selTable)
+  const t = selTables.length === 1 ? doc.tables.find((x) => x.id === selTables[0]) : undefined
+  const unit = selectionUnit(doc, selTables)
+  const compound = doc.compounds.find((c) => c.id === unit)
+  const partOf = t ? compoundOf(doc, t.id) : undefined
   const dc = doc.decor.find((x) => x.id === selDecor)
   const seats = layout.seats.length
   const guests = doc.guests.length
@@ -41,9 +45,9 @@ export function StepFloor() {
       const k = d.tables.length % 5
       d.tables.push(newTable(id, 'Table ' + (d.tables.length + 1), kind, kind === 'rect' ? 10 : 8, d.room.w / 2 + k * 0.5, d.room.h / 2 + k * 0.5))
     })
-    set({ selTable: id, selDecor: null })
+    set({ selTables: [id], selDecor: null })
   }
-  const patchT = (fn: (x: Table) => void, key?: string) => update((d) => { const x = d.tables.find((y) => y.id === selTable); if (x) fn(x) }, key)
+  const patchT = (fn: (x: Table) => void, key?: string) => update((d) => { const x = d.tables.find((y) => y.id === t?.id); if (x) fn(x) }, key)
   const patchD = (fn: (x: (typeof doc.decor)[number]) => void, key?: string) => update((d) => { const x = d.decor.find((y) => y.id === selDecor); if (x) fn(x) }, key)
 
   return (
@@ -59,7 +63,27 @@ export function StepFloor() {
             <button className="btn grow" onClick={() => addTable('round')}>◯ Round</button>
             <button className="btn grow" onClick={() => addTable('half')}>◗ Half-round</button>
           </div>
-          <p className="hint">Drag tables to move them and the ↻ handle to rotate. Push tables together to join them; chairs that no longer fit disappear on their own.</p>
+          <p className="hint">Drag tables to move them and the ↻ handle to rotate. Push tables together and chairs that no longer fit disappear. {MODIFIER_NAME}-click or Shift-click selects several tables; right-click for more, such as joining them into one table. Right-click a chair to take it out or bring it back.</p>
+          {doc.removedSeats.length > 0 && (
+            <p className="hint">{doc.removedSeats.length} {doc.removedSeats.length === 1 ? 'chair is' : 'chairs are'} taken out (dashed outlines on the plan; click one to bring it back). <button className="link" onClick={() => update((d) => { d.removedSeats = [] })}>Bring all back</button></p>
+          )}
+          {selTables.length > 1 && !compound && (
+            <div className="inspector">
+              <b>{selTables.length} tables selected</b>
+              <button className="btn" onClick={() => update((d) => { joinTables(d, selTables) })}>Join into one table</button>
+              <p className="hint">A joined table has one name and one set of reservations, and everyone at it can hear everyone else within earshot.</p>
+            </div>
+          )}
+          {compound && (
+            <div className="inspector">
+              <Field label="Name of the joined table"><input value={compound.name} onChange={(e) => update((d) => { const c = d.compounds.find((x) => x.id === compound.id); if (c) c.name = e.target.value }, 'cn')} /></Field>
+              <p className="hint">{compound.tableIds.length} tables joined, {layout.seats.filter((x) => compound.tableIds.includes(x.tableId)).length} chairs. Right-click it to reserve it for someone.</p>
+              <div className="row">
+                <button className="btn" onClick={() => update((d) => splitCompound(d, compound.id))}>Split apart</button>
+                <button className="btn danger" onClick={() => { update((d) => deleteTables(d, compound.tableIds)); set({ selTables: [] }) }}>Delete</button>
+              </div>
+            </div>
+          )}
           {t ? (
             <div className="inspector">
               <Field label="Name"><input value={t.name} onChange={(e) => patchT((x) => { x.name = e.target.value }, 'tn')} /></Field>
@@ -83,20 +107,23 @@ export function StepFloor() {
                 </div>
               )}
               <p className="hint">{fitting(t.id)} of {chairTotal(t)} chairs fit here.</p>
+              {partOf && (
+                <p className="hint">Part of “{partOf.name}”. <button className="link" onClick={() => set({ selTables: partOf.tableIds })}>Select the whole table</button></p>
+              )}
               <div className="row">
-                <button className="btn" onClick={() => { const id = uid(); update((d) => { const x = d.tables.find((y) => y.id === t.id)!; d.tables.push({ ...x, id, name: x.name + ' copy', x: x.x + 0.8, y: x.y + 0.8 }) }); set({ selTable: id }) }}>Duplicate</button>
-                <button className="btn danger" onClick={() => { update((d) => { d.tables = d.tables.filter((y) => y.id !== t.id); d.reservations = d.reservations.filter((r) => !(r.where.t === 'table' && r.where.id === t.id)) }); set({ selTable: null }) }}>Delete</button>
+                <button className="btn" onClick={() => { const id = uid(); update((d) => { const x = d.tables.find((y) => y.id === t.id)!; d.tables.push({ ...x, id, name: x.name + ' copy', x: x.x + 0.8, y: x.y + 0.8 }) }); set({ selTables: [id] }) }}>Duplicate</button>
+                <button className="btn danger" onClick={() => { update((d) => deleteTables(d, [t.id])); set({ selTables: [] }) }}>Delete</button>
               </div>
             </div>
           ) : (
-            doc.tables.length > 0 && <p className="hint">Click a table to change its size or number of seats.</p>
+            doc.tables.length > 0 && selTables.length === 0 && <p className="hint">Click a table to change its size or number of seats.</p>
           )}
         </Section>
 
         <Section title="Room furniture">
           <div className="chips">
             {DECOR.map((x) => (
-              <button key={x.kind} className="chip" onClick={() => { const id = uid(); update((d) => d.decor.push({ id, kind: x.kind, name: x.name, x: d.room.w / 2, y: d.room.h / 2, w: x.w, h: x.h, rot: 0 })); set({ selDecor: id, selTable: null }) }}>+ {x.name}</button>
+              <button key={x.kind} className="chip" onClick={() => { const id = uid(); update((d) => d.decor.push({ id, kind: x.kind, name: x.name, x: d.room.w / 2, y: d.room.h / 2, w: x.w, h: x.h, rot: 0 })); set({ selDecor: id, selTables: [] }) }}>+ {x.name}</button>
             ))}
           </div>
           {dc ? (

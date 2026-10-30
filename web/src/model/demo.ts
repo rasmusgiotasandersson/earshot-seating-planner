@@ -117,6 +117,7 @@ export function makeDemo(): Doc {
     ],
     reservations,
     tables,
+    compounds: [],
     decor,
     removedSeats: [],
     room: { w: 20, h: 14, floor: 'planks', tableStyle: 'linen', chairStyle: 'chiavari', centerpieces: true, placeSettings: true, nameStyle: 'full' },

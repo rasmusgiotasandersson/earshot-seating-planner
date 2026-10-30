@@ -12,7 +12,7 @@ export function blankDoc(): Doc {
   return {
     ...d,
     cap: null, guests: [], groups: [], labels: [], exceptions: [], rules: [], reservations: [],
-    tables: [], decor: [], removedSeats: [], arrangements: [], currentId: null,
+    tables: [], compounds: [], decor: [], removedSeats: [], arrangements: [], currentId: null,
     room: { ...d.room, w: 18, h: 12 },
   }
 }
@@ -37,6 +37,7 @@ function load(): Saved {
   }
   const events = (saved?.events ?? []).filter((e) => e.id !== EXAMPLE_ID)
   const docs = { ...(saved?.docs ?? {}) }
+  for (const k of Object.keys(docs)) docs[k] = { ...docs[k], compounds: docs[k].compounds ?? [] }
   // The example always shows the current demo data; only generated arrangements are kept.
   const old = docs[EXAMPLE_ID]
   docs[EXAMPLE_ID] = { ...makeDemo(), arrangements: old?.arrangements ?? [], currentId: old?.currentId ?? null }
@@ -56,9 +57,9 @@ interface Store {
   doc: Doc
   past: Doc[]
   future: Doc[]
-  selTable: Id | null
+  /** Selected tables on the floor plan; clicking a table of a compound selects all of it. */
+  selTables: Id[]
   selDecor: Id | null
-  selSeat: Id | null
   hoverSeat: Id | null
   viewId: Id | null
   draft: Draft | null
@@ -110,9 +111,8 @@ export const useStore = create<Store>((set, get) => {
     doc: blankDoc(),
     past: [],
     future: [],
-    selTable: null,
+    selTables: [],
     selDecor: null,
-    selSeat: null,
     hoverSeat: null,
     viewId: null,
     draft: null,
@@ -154,7 +154,7 @@ export const useStore = create<Store>((set, get) => {
     openEvent: (id) => {
       const doc = get().docs[id]
       if (!doc) return
-      set({ currentId: id, doc, past: [], future: [], selTable: null, selDecor: null, selSeat: null, viewId: null, draft: null, run: emptyRun, highlight: null, colorBy: 'group' })
+      set({ currentId: id, doc, past: [], future: [], selTables: [], selDecor: null, viewId: null, draft: null, run: emptyRun, highlight: null, colorBy: 'group' })
     },
     goHome: () => set({ currentId: null }),
     createEvent: () => {
@@ -190,7 +190,7 @@ export const useStore = create<Store>((set, get) => {
       if (isExample()) return
       set((s) => ({ events: s.events.map((e) => (e.id === s.currentId ? { ...e, title } : e)) }))
     },
-    setStep: (step) => set((s) => ({ events: s.events.map((e) => (e.id === s.currentId ? { ...e, step } : e)), selTable: null, selDecor: null, selSeat: null })),
+    setStep: (step) => set((s) => ({ events: s.events.map((e) => (e.id === s.currentId ? { ...e, step } : e)), selTables: [], selDecor: null })),
     set: (p) => set(p),
   }
 })

@@ -1,4 +1,5 @@
 import { resolveKnows, matchWho } from './knows'
+import { tableIdsOf } from './units'
 import type { Doc, Id, Layout } from './types'
 
 export interface Compiled {
@@ -53,7 +54,10 @@ export function compile(doc: Doc, layout: Layout): Compiled {
   const clusterIds = [...new Set(layout.cluster.values())]
   const table_of = layout.seats.map((s) => clusterIds.indexOf(layout.cluster.get(s.tableId)!))
 
-  const seatsOfTable = (tid: Id) => layout.seats.flatMap((s, i) => (s.tableId === tid ? [i] : []))
+  const seatsOfTable = (id: Id) => {
+    const ids = tableIdsOf(doc, id)
+    return layout.seats.flatMap((s, i) => (ids.includes(s.tableId) ? [i] : []))
+  }
   const allowed: (number[] | null)[] = guests.map(() => null)
   // Reservations restrict a matching guest to the table or seat; an exclusive one also keeps everybody
   // who is not on any reservation for that table away from it.

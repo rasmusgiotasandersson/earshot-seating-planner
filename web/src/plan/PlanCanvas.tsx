@@ -7,6 +7,8 @@ import { initials, shortNames, textOn } from '../model/names'
 import { rescore } from '../model/run'
 import { useReadOnly, useStep, useStore } from '../model/store'
 import type { Id } from '../model/types'
+import { compoundOf, describeWho, isAdditive, isMac, seatLabel, tableIdsOf, unitIdOf, unitName, unitTables } from '../model/units'
+import { PlanMenu, type MenuTarget } from './PlanMenu'
 import { Floor, FloorDefs } from './Floor'
 import { Chair, DecorShape, FurnitureDefs, PlaceSetting, TableBody } from './Furniture'
 
@@ -14,7 +16,8 @@ interface View { x: number; y: number; k: number }
 
 type Drag =
   | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number }
-  | { kind: 'table'; id: Id; ox: number; oy: number }
+  | { kind: 'tables'; ids: Id[]; primary: Id; px: number; py: number; start: Map<Id, { x: number; y: number }>; moved: boolean; narrow: Id[] | null }
+  | { kind: 'rotateGroup'; ids: Id[]; cx: number; cy: number; start: Map<Id, { x: number; y: number; rot: number }> }
   | { kind: 'decor'; id: Id; ox: number; oy: number }
   | { kind: 'rotate'; id: Id; decor?: boolean }
   | { kind: 'guest'; gid: Id; sx: number; sy: number; active: boolean }
@@ -23,9 +26,8 @@ export function PlanCanvas() {
   const doc = useStore((s) => s.doc)
   const step = useStep()
   const readOnly = useReadOnly()
-  const selTable = useStore((s) => s.selTable)
+  const selTables = useStore((s) => s.selTables)
   const selDecor = useStore((s) => s.selDecor)
-  const selSeat = useStore((s) => s.selSeat)
   const hoverSeat = useStore((s) => s.hoverSeat)
   const colorBy = useStore((s) => s.colorBy)
   const highlight = useStore((s) => s.highlight)
@@ -64,7 +66,9 @@ export function PlanCanvas() {
   const drag = useRef<Drag | null>(null)
   const [ghost, setGhost] = useState<{ gid: Id; x: number; y: number } | null>(null)
   const [dropSeat, setDropSeat] = useState<Id | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; target: MenuTarget } | null>(null)
   const touched = useRef(false)
+  useEffect(() => setMenu(null), [step])
 
   const fit = useCallback(() => {
     const pad = 1.2
@@ -117,7 +121,48 @@ export function PlanCanvas() {
   const onBackgroundDown = (e: React.PointerEvent) => {
     svg.current!.setPointerCapture(e.pointerId)
     drag.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y }
-    set({ selTable: null, selDecor: null, selSeat: null })
+    set({ selTables: [], selDecor: null })
+    setMenu(null)
+  }
+
+  const menuAt = (e: React.MouseEvent, target: MenuTarget) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const r = wrap.current!.getBoundingClientRect()
+    setMenu({ x: e.clientX - r.left + 4, y: e.clientY - r.top + 4, target })
+  }
+
+  /** Select a table (all of its compound), or add it to / remove it from the selection with the platform's modifier. */
+  const pickTable = (e: React.MouseEvent | React.PointerEvent, id: Id): { ids: Id[]; toggledOff: boolean } => {
+    const unit = unitTables(doc, id)
+    const cur = useStore.getState().selTables
+    if (isAdditive(e)) {
+      const on = unit.every((x) => cur.includes(x))
+      const ids = on ? cur.filter((x) => !unit.includes(x)) : [...new Set([...cur, ...unit])]
+      set({ selTables: ids, selDecor: null })
+      return { ids, toggledOff: on }
+    }
+    if (unit.some((x) => !cur.includes(x))) {
+      set({ selTables: unit, selDecor: null })
+      return { ids: unit, toggledOff: false }
+    }
+    return { ids: cur, toggledOff: false }
+  }
+
+  const beginTables = (e: React.PointerEvent, id: Id) => {
+    if (e.button !== 0 || (isMac && e.ctrlKey)) return
+    setMenu(null)
+    const additive = isAdditive(e)
+    const before = useStore.getState().selTables
+    const { ids, toggledOff } = pickTable(e, id)
+    e.stopPropagation()
+    if (toggledOff || !ids.length) return
+    const [wx, wy] = world(e.clientX, e.clientY)
+    const start = new Map(doc.tables.filter((t) => ids.includes(t.id)).map((t) => [t.id, { x: t.x, y: t.y }]))
+    // pressing a table inside a larger selection drags the lot; a plain click then narrows to that table
+    const unit = unitTables(doc, id)
+    const narrow = !additive && before.length > unit.length && unit.every((x) => before.includes(x)) ? unit : null
+    begin(e, { kind: 'tables', ids, primary: id, px: wx, py: wy, start, moved: false, narrow })
   }
 
   const moveGuestTo = (gid: Id, seatId: Id) => {
@@ -144,19 +189,39 @@ export function PlanCanvas() {
     if (d.kind === 'pan') {
       touched.current = true
       setView((s) => ({ ...s, x: d.vx + e.clientX - d.sx, y: d.vy + e.clientY - d.sy }))
-    } else if (d.kind === 'table') {
+    } else if (d.kind === 'tables') {
       const [wx, wy] = world(e.clientX, e.clientY)
+      d.moved = true
       update((dd) => {
-        const t = dd.tables.find((x) => x.id === d.id)
-        if (!t) return
-        t.x = Math.round((wx - d.ox) * 20) / 20
-        t.y = Math.round((wy - d.oy) * 20) / 20
-        if (!e.altKey) {
-          const s = snapTable(t, dd.tables.filter((o) => o.id !== t.id))
-          t.x = Math.round(s.x * 100) / 100
-          t.y = Math.round(s.y * 100) / 100
+        let dx = Math.round((wx - d.px) * 20) / 20
+        let dy = Math.round((wy - d.py) * 20) / 20
+        const p0 = d.start.get(d.primary)
+        const tp = dd.tables.find((x) => x.id === d.primary)
+        if (p0 && tp && !e.altKey) {
+          const s2 = snapTable({ ...tp, x: p0.x + dx, y: p0.y + dy }, dd.tables.filter((o) => !d.ids.includes(o.id)))
+          dx = Math.round((s2.x - p0.x) * 100) / 100
+          dy = Math.round((s2.y - p0.y) * 100) / 100
         }
-      }, 'move-' + d.id)
+        for (const t of dd.tables) {
+          const o = d.start.get(t.id)
+          if (o) { t.x = Math.round((o.x + dx) * 100) / 100; t.y = Math.round((o.y + dy) * 100) / 100 }
+        }
+      }, 'move-' + d.ids.join())
+    } else if (d.kind === 'rotateGroup') {
+      const [wx, wy] = world(e.clientX, e.clientY)
+      const delta = Math.round(((Math.atan2(wy - d.cy, wx - d.cx) * 180) / Math.PI + 90) / 5) * 5
+      const a = (delta * Math.PI) / 180
+      update((dd) => {
+        for (const t of dd.tables) {
+          const o = d.start.get(t.id)
+          if (!o) continue
+          const rx = o.x - d.cx
+          const ry = o.y - d.cy
+          t.x = Math.round((d.cx + rx * Math.cos(a) - ry * Math.sin(a)) * 100) / 100
+          t.y = Math.round((d.cy + rx * Math.sin(a) + ry * Math.cos(a)) * 100) / 100
+          t.rot = (((o.rot + delta) % 360) + 360) % 360
+        }
+      }, 'rotg-' + d.ids.join())
     } else if (d.kind === 'decor') {
       const [wx, wy] = world(e.clientX, e.clientY)
       update((dd) => {
@@ -187,6 +252,7 @@ export function PlanCanvas() {
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current
     drag.current = null
+    if (d?.kind === 'tables' && !d.moved && d.narrow) set({ selTables: d.narrow })
     if (svg.current?.hasPointerCapture(e.pointerId)) svg.current.releasePointerCapture(e.pointerId)
     if (d?.kind === 'guest') {
       if (d.active) {
@@ -215,15 +281,29 @@ export function PlanCanvas() {
     return out
   }, [doc.guests, family])
 
-  const reservedTables = useMemo(() => new Set(doc.reservations.flatMap((r) => (r.where.t === 'table' ? [r.where.id] : []))), [doc.reservations])
-  const reservedSeats = useMemo(() => new Set(doc.reservations.flatMap((r) => (r.where.t === 'seat' ? [r.where.id] : []))), [doc.reservations])
+  const reservedTables = useMemo(() => new Set(doc.reservations.flatMap((r) => (r.where.t === 'table' ? tableIdsOf(doc, r.where.id) : []))), [doc])
+  // what to say when hovering a table or chair
+  const notes = useMemo(() => {
+    const m = new Map<Id, string[]>()
+    for (const r of doc.reservations) {
+      const keys = r.where.t === 'table' ? tableIdsOf(doc, r.where.id) : [r.where.id]
+      for (const k of keys) m.set(k, [...(m.get(k) ?? []), describeWho(doc, r.who) + (r.exclusive ? ' (and no one else)' : '')])
+    }
+    return m
+  }, [doc])
+  const hint = (name: string, id: Id, ids: Id[] = [id]) => {
+    const rs = ids.flatMap((i) => notes.get(i) ?? [])
+    return `${name}${rs.length ? ' — reserved for ' + [...new Set(rs)].join(', ') : ''}`
+  }
+  const menuSeat = menu?.target.t === 'seat' ? menu.target.id : null
+  const compounds = v.compounds
 
   const seatedList = layout.seats.flatMap((s) => {
     const gid = seating.seatGuest.get(s.id)
     return gid ? [{ seat: s, guest: guestById.get(gid)! }].filter((x) => x.guest) : []
   })
 
-  const selT = v.tables.find((t) => t.id === selTable)
+  const selTs = v.tables.filter((t) => selTables.includes(t.id))
   const selD = v.decor.find((d) => d.id === selDecor)
   const rotHandle = (o: { x: number; y: number; rot: number }, extent: number): [number, number] => toWorld(o, 0, -extent - 0.7)
 
@@ -240,7 +320,7 @@ export function PlanCanvas() {
 
   return (
     <div className="plan" ref={wrap}>
-      <svg ref={svg} width={size.w} height={size.h} onPointerDown={onBackgroundDown} onPointerMove={onMove} onPointerUp={onUp}>
+      <svg ref={svg} width={size.w} height={size.h} onPointerDown={onBackgroundDown} onPointerMove={onMove} onPointerUp={onUp} onContextMenu={(e) => e.preventDefault()}>
         <defs>
           <FloorDefs />
           <FurnitureDefs />
@@ -249,26 +329,52 @@ export function PlanCanvas() {
           <Floor room={{ ...doc.room, w: v.w, h: v.h }} />
 
           {v.decor.map((c) => (
-            <g key={c.id} onPointerDown={editing ? (e) => { const [wx, wy] = world(e.clientX, e.clientY); set({ selDecor: c.id, selTable: null }); begin(e, { kind: 'decor', id: c.id, ox: wx - c.x, oy: wy - c.y }) } : undefined} style={{ cursor: editing ? 'move' : undefined }}>
+            <g key={c.id} onPointerDown={editing ? (e) => { const [wx, wy] = world(e.clientX, e.clientY); set({ selDecor: c.id, selTables: [] }); begin(e, { kind: 'decor', id: c.id, ox: wx - c.x, oy: wy - c.y }) } : undefined} style={{ cursor: editing ? 'move' : undefined }}>
               <DecorShape c={c} selected={selDecor === c.id && editing} />
             </g>
           ))}
 
-          {v.tables.map((t) => (
-            <g key={t.id}
-              onPointerDown={editing ? (e) => { const [wx, wy] = world(e.clientX, e.clientY); set({ selTable: t.id, selDecor: null }); begin(e, { kind: 'table', id: t.id, ox: wx - t.x, oy: wy - t.y }) } : rulesMode ? (e) => { e.stopPropagation(); set({ selTable: t.id, selSeat: null }) } : undefined}
-              style={{ cursor: editing ? 'move' : rulesMode ? 'pointer' : undefined }}>
-              <TableBody t={t} room={doc.room} selected={selTable === t.id && (editing || rulesMode)} reserved={rulesMode && reservedTables.has(t.id)} />
-            </g>
-          ))}
+          {v.tables.map((t) => {
+            const unitIds = unitTables({ tables: v.tables, compounds }, t.id)
+            return (
+              <g key={t.id}
+                onPointerDown={editing ? (e) => beginTables(e, t.id) : rulesMode ? (e) => { if (e.button === 0 && !(isMac && e.ctrlKey)) { e.stopPropagation(); setMenu(null); pickTable(e, t.id); if (!isAdditive(e)) set({ selTables: unitIds }) } } : undefined}
+                onClick={rulesMode ? (e) => { if (!isAdditive(e)) menuAt(e, { t: 'tables', ids: unitIds }) } : undefined}
+                onContextMenu={editing || rulesMode ? (e) => {
+                  const sel = useStore.getState().selTables
+                  const ids = sel.includes(t.id) ? sel : unitIds
+                  if (!sel.includes(t.id)) set({ selTables: ids, selDecor: null })
+                  menuAt(e, { t: 'tables', ids })
+                } : undefined}
+                style={{ cursor: editing ? 'move' : rulesMode ? 'pointer' : undefined }}>
+                <TableBody t={t} room={doc.room} selected={selTables.includes(t.id) && (editing || rulesMode)} reserved={rulesMode && reservedTables.has(t.id)} />
+                {(editing || rulesMode) && <title>{hint(unitName({ tables: v.tables, compounds }, unitIdOf({ tables: v.tables, compounds }, t.id)), t.id, [t.id, unitIdOf({ tables: v.tables, compounds }, t.id)])}</title>}
+              </g>
+            )
+          })}
+
+          {(floorMode || rulesMode) && compounds.map((c) => {
+            const ts = v.tables.filter((t) => c.tableIds.includes(t.id))
+            if (ts.length < 2) return null
+            const cx = ts.reduce((a, t) => a + t.x, 0) / ts.length
+            const cy = ts.reduce((a, t) => a + t.y, 0) / ts.length
+            return (
+              <g key={c.id} pointerEvents="none">
+                {ts.map((t) => <circle key={t.id} cx={t.x} cy={t.y} r={0.1} fill="#e0a526" />)}
+                {ts.slice(1).map((t) => <line key={t.id} x1={ts[0].x} y1={ts[0].y} x2={t.x} y2={t.y} stroke="#e0a526" strokeWidth={0.05} strokeDasharray="0.12 0.1" />)}
+                <text x={cx} y={cy - 0.2} textAnchor="middle" fontSize={0.26} fontWeight={700} fill="#fff" stroke="#1d1d1fcc" strokeWidth={0.06} paintOrder="stroke">{c.name}</text>
+              </g>
+            )
+          })}
 
           {doc.room.placeSettings && layout.seats.map((s) => <PlaceSetting key={s.id} x={s.x} y={s.y} angle={s.angle} />)}
 
           {floorMode && layout.removed.map((r, i) => <Chair key={i} style={doc.room.chairStyle} x={r.x} y={r.y} angle={0} ghost />)}
-          {rulesMode && layout.spare.map((s) => (
-            <g key={s.id} onPointerDown={(e) => { e.stopPropagation(); set({ selSeat: s.id, selTable: null }) }} style={{ cursor: 'pointer' }}>
-              <Chair style={doc.room.chairStyle} x={s.x} y={s.y} angle={s.angle} ghost />
-              {selSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="none" stroke="#5b8def" strokeWidth={0.05} />}
+          {(floorMode || rulesMode) && layout.spare.map((sp) => (
+            <g key={sp.id} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => menuAt(e, { t: 'seat', id: sp.id, spare: true })} onContextMenu={(e) => menuAt(e, { t: 'seat', id: sp.id, spare: true })} style={{ cursor: 'pointer' }}>
+              <title>{seatLabel(doc, sp.id)} — taken out. Click to bring it back.</title>
+              <Chair style={doc.room.chairStyle} x={sp.x} y={sp.y} angle={sp.angle} ghost />
+              <circle cx={sp.x} cy={sp.y} r={0.27} fill="transparent" stroke="#5b8def" strokeWidth={0.025} strokeDasharray="0.07 0.06" opacity={0.8} />
             </g>
           ))}
 
@@ -299,15 +405,20 @@ export function PlanCanvas() {
           {layout.seats.map((s) => {
             const gid = seating.seatGuest.get(s.id)
             const kid = !!gid && family.has(gid)
+            const menus = floorMode || rulesMode
+            const open = (e: React.MouseEvent) => menuAt(e, { t: 'seat', id: s.id, spare: false })
             return (
               <g key={s.id}
-                onPointerDown={rulesMode ? (e) => { e.stopPropagation(); set({ selSeat: s.id, selTable: null }) } : undefined}
+                onPointerDown={menus ? (e) => { e.stopPropagation(); setMenu(null) } : undefined}
+                onClick={menus ? open : undefined}
+                onContextMenu={menus ? open : undefined}
                 onPointerEnter={() => set({ hoverSeat: s.id })} onPointerLeave={() => set({ hoverSeat: null })}
-                style={{ cursor: rulesMode ? 'pointer' : undefined }}>
+                style={{ cursor: menus ? 'pointer' : undefined }}>
+                {menus && <title>{hint(seatLabel(doc, s.id), s.id)}</title>}
                 <Chair style={doc.room.chairStyle} x={s.x} y={s.y} angle={s.angle} small={kid} />
                 <circle cx={s.x} cy={s.y} r={0.27} fill="transparent" />
-                {rulesMode && reservedSeats.has(s.id) && <circle cx={s.x} cy={s.y} r={0.24} fill="#e0a526" opacity={0.5} />}
-                {rulesMode && selSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="none" stroke="#5b8def" strokeWidth={0.05} />}
+                {menus && (notes.get(s.id)?.length ?? 0) > 0 && <circle cx={s.x} cy={s.y} r={0.24} fill="#e0a526" opacity={0.5} />}
+                {menuSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="none" stroke="#5b8def" strokeWidth={0.05} />}
                 {dropSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="#5b8def" opacity={0.35} stroke="#5b8def" strokeWidth={0.04} pointerEvents="none" />}
               </g>
             )
@@ -353,7 +464,8 @@ export function PlanCanvas() {
             )
           })}
 
-          {editing && selT && (() => {
+          {editing && selTs.length === 1 && (() => {
+            const selT = selTs[0]
             const [hx, hy] = rotHandle(selT, tableDims(selT).r)
             const [bx, by] = toWorld(selT, 0, -tableDims(selT).r - 0.1)
             return (
@@ -361,6 +473,19 @@ export function PlanCanvas() {
                 <line x1={bx} y1={by} x2={hx} y2={hy} stroke="#5b8def" strokeWidth={0.03} />
                 <circle cx={hx} cy={hy} r={0.17} fill="#fff" stroke="#5b8def" strokeWidth={0.05} style={{ cursor: 'grab' }} onPointerDown={(e) => begin(e, { kind: 'rotate', id: selT.id })} />
                 <text x={hx} y={hy + 0.07} textAnchor="middle" fontSize={0.2} pointerEvents="none">↻</text>
+              </g>
+            )
+          })()}
+          {editing && selTs.length > 1 && (() => {
+            const cx = selTs.reduce((a, t) => a + t.x, 0) / selTs.length
+            const cy = selTs.reduce((a, t) => a + t.y, 0) / selTs.length
+            const R = Math.max(...selTs.map((t) => Math.hypot(t.x - cx, t.y - cy) + tableDims(t).r)) + 0.7
+            return (
+              <g>
+                <line x1={cx} y1={cy} x2={cx} y2={cy - R} stroke="#5b8def" strokeWidth={0.03} strokeDasharray="0.1 0.08" />
+                <circle cx={cx} cy={cy - R} r={0.17} fill="#fff" stroke="#5b8def" strokeWidth={0.05} style={{ cursor: 'grab' }}
+                  onPointerDown={(e) => begin(e, { kind: 'rotateGroup', ids: selTs.map((t) => t.id), cx, cy, start: new Map(selTs.map((t) => [t.id, { x: t.x, y: t.y, rot: t.rot }])) })} />
+                <text x={cx} y={cy - R + 0.07} textAnchor="middle" fontSize={0.2} pointerEvents="none">↻</text>
               </g>
             )
           })()}
@@ -386,6 +511,7 @@ export function PlanCanvas() {
         <button onClick={() => setView((s) => ({ ...s, k: Math.min(220, s.k * 1.25), x: size.w / 2 - (size.w / 2 - s.x) * 1.25, y: size.h / 2 - (size.h / 2 - s.y) * 1.25 }))}>＋</button>
         <button onClick={() => setView((s) => ({ ...s, k: Math.max(8, s.k / 1.25), x: size.w / 2 - (size.w / 2 - s.x) / 1.25, y: size.h / 2 - (size.h / 2 - s.y) / 1.25 }))}>－</button>
       </div>
+      {menu && <PlanMenu target={menu.target} x={menu.x} y={menu.y} step={step} onClose={() => setMenu(null)} />}
       {seatingMode && <Legend />}
     </div>
   )

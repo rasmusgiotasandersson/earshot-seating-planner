@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { EventView } from './wizard/EventView'
 import { Home } from './Home'
 import { useStore } from './model/store'
+import { deleteTables, rotateTables } from './model/units'
 
 export default function App() {
   const currentId = useStore((s) => s.currentId)
@@ -20,10 +21,10 @@ export default function App() {
         e.preventDefault()
         s.redo()
       } else if (!mod && step === 'floor' && (e.key === 'Delete' || e.key === 'Backspace')) {
-        if (s.selTable) {
-          const id = s.selTable
-          s.update((d) => { d.tables = d.tables.filter((t) => t.id !== id); d.reservations = d.reservations.filter((r) => !(r.where.t === 'table' && r.where.id === id)) })
-          s.set({ selTable: null })
+        if (s.selTables.length) {
+          const ids = s.selTables
+          s.update((d) => deleteTables(d, ids))
+          s.set({ selTables: [] })
         } else if (s.selDecor) {
           const id = s.selDecor
           s.update((d) => { d.decor = d.decor.filter((t) => t.id !== id) })
@@ -31,7 +32,7 @@ export default function App() {
         }
       } else if (!mod && step === 'floor' && e.key.toLowerCase() === 'r') {
         const d = e.shiftKey ? -15 : 15
-        if (s.selTable) s.update((doc) => { const t = doc.tables.find((x) => x.id === s.selTable); if (t) t.rot = (t.rot + d + 360) % 360 })
+        if (s.selTables.length) s.update((doc) => rotateTables(doc.tables.filter((t) => s.selTables.includes(t.id)), d))
         else if (s.selDecor) s.update((doc) => { const t = doc.decor.find((x) => x.id === s.selDecor); if (t) t.rot = (t.rot + d + 360) % 360 })
       }
     }

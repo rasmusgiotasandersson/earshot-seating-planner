@@ -3,14 +3,14 @@ import { familyRequirements } from './compile'
 import { computeLayout } from './geometry'
 import { resolveKnows } from './knows'
 import { useStep, useStore } from './store'
-import type { Arrangement, Decor, Doc, Id, Layout, Table } from './types'
+import type { Arrangement, Compound, Decor, Doc, Id, Layout, Table } from './types'
 
 export function useLayout(): Layout {
-  const { tables, decor, room, settings, removedSeats } = useStore((s) => s.doc)
+  const { tables, compounds, decor, room, settings, removedSeats } = useStore((s) => s.doc)
   return useMemo(
-    () => computeLayout({ tables, decor, removedSeats, room, settings }),
+    () => computeLayout({ tables, compounds, decor, removedSeats, room, settings }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tables, decor, removedSeats, room.w, room.h, settings.earshot, settings.coupleLink],
+    [tables, compounds, decor, removedSeats, room.w, room.h, settings.earshot, settings.coupleLink],
   )
 }
 
@@ -39,6 +39,7 @@ function toSeating(layout: Layout, seating: Record<Id, Id>): Seating {
 export interface View {
   layout: Layout
   tables: Table[]
+  compounds: Compound[]
   decor: Decor[]
   w: number
   h: number
@@ -67,7 +68,7 @@ export function useView(): View {
   const mismatch = !!arrangement && arrangement.topo !== layout.topo
   const snap = mismatch ? arrangement!.plan : null
   const snapLayout = useMemo(
-    () => (snap ? computeLayout({ tables: snap.tables, decor: snap.decor, removedSeats: snap.removedSeats, room: { w: snap.w, h: snap.h }, settings: doc.settings }) : null),
+    () => (snap ? computeLayout({ tables: snap.tables, compounds: snap.compounds, decor: snap.decor, removedSeats: snap.removedSeats, room: { w: snap.w, h: snap.h }, settings: doc.settings }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [snap, doc.settings.earshot, doc.settings.coupleLink],
   )
@@ -78,6 +79,7 @@ export function useView(): View {
   return {
     layout: useL,
     tables: snap?.tables ?? doc.tables,
+    compounds: snap ? snap.compounds ?? [] : doc.compounds,
     decor: snap?.decor ?? doc.decor,
     w: snap?.w ?? doc.room.w,
     h: snap?.h ?? doc.room.h,

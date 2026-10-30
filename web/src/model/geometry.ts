@@ -1,4 +1,4 @@
-import type { Decor, Id, Layout, Room, Seat, Settings, Table, TableKind } from './types'
+import type { Compound, Decor, Id, Layout, Room, Seat, Settings, Table, TableKind } from './types'
 
 export const OFFSET = 0.3
 const SIDE_PITCH = 0.62
@@ -164,6 +164,7 @@ export function nearWeight(dist: number, radius: number): number {
 
 export interface PlanLike {
   tables: Table[]
+  compounds?: Compound[]
   decor: Decor[]
   removedSeats: Id[]
   room: Pick<Room, 'w' | 'h'>
@@ -223,6 +224,11 @@ export function computeLayout(doc: PlanLike): Layout {
         bounds[j].some(([x, y]) => insideTable(tables[i], x, y, 0.1))
       if (touch) parent[find(i)] = find(j)
     }
+  // Tables designated as one table always share a cluster.
+  for (const c of doc.compounds ?? []) {
+    const idx = c.tableIds.map((id) => tables.findIndex((t) => t.id === id)).filter((i) => i >= 0)
+    for (const i of idx.slice(1)) parent[find(i)] = find(idx[0])
+  }
   const cluster = new Map<Id, number>()
   tables.forEach((t, i) => cluster.set(t.id, find(i)))
 

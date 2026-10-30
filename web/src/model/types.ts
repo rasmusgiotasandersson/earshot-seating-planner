@@ -87,6 +87,13 @@ export interface Table {
   ends: boolean
 }
 
+/** Tables designated as one table: they share reservations and hear each other. */
+export interface Compound {
+  id: Id
+  name: string
+  tableIds: Id[]
+}
+
 export type DecorKind = 'stage' | 'dancefloor' | 'bar' | 'buffet' | 'door' | 'window' | 'pillar' | 'plant' | 'rug' | 'piano'
 export interface Decor {
   id: Id
@@ -132,6 +139,7 @@ export interface Settings {
 
 export interface PlanSnapshot {
   tables: Table[]
+  compounds?: Compound[]
   decor: Decor[]
   removedSeats: Id[]
   w: number
@@ -161,6 +169,8 @@ export interface Doc {
   rules: LabelRule[]
   reservations: Reservation[]
   tables: Table[]
+  /** Tables designated as one. Reservations may point at a compound id instead of a table id. */
+  compounds: Compound[]
   decor: Decor[]
   /** Chairs taken out of the plan by hand. */
   removedSeats: Id[]

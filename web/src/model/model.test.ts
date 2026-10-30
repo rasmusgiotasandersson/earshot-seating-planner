@@ -4,6 +4,7 @@ import { makeDemo } from './demo'
 import { computeLayout, newTable } from './geometry'
 import { resolveKnows } from './knows'
 import type { Doc, Table } from './types'
+import { deleteTables, joinTables, splitCompound, tableIdsOf, unitIdOf } from './units'
 
 const idx = (d: Doc, name: string) => d.guests.findIndex((g) => g.name === name)
 
@@ -114,5 +115,55 @@ describe('compile', () => {
     expect(p.allowed[minnie].sort()).toEqual(head.sort())
     expect(p.allowed[luke].some((s: number) => head.includes(s))).toBe(false)
     expect(p.couples.length).toBe(7)
+  })
+})
+
+describe('compound tables', () => {
+  const mk = () => {
+    const d = makeDemo()
+    d.tables = [newTable('a', 'A', 'rect', 6, 5, 5), newTable('b', 'B', 'rect', 6, 5, 9), newTable('c', 'C', 'round', 6, 12, 5)]
+    d.guests = d.guests.slice(0, 6).map((g) => ({ ...g, partnerId: null, parents: [] }))
+    d.decor = []
+    d.reservations = []
+    d.removedSeats = []
+    return d
+  }
+  it('joins into one unit that rules and earshot treat as one', () => {
+    const d = mk()
+    const before = computeLayout(d)
+    expect(before.cluster.get('a')).not.toBe(before.cluster.get('b'))
+    const id = joinTables(d, ['a', 'b'])!
+    expect(d.compounds).toHaveLength(1)
+    const after = computeLayout(d)
+    expect(after.cluster.get('a')).toBe(after.cluster.get('b'))
+    expect(tableIdsOf(d, id)).toEqual(['a', 'b'])
+    expect(unitIdOf(d, 'a')).toBe(id)
+  })
+  it('a reservation on a joined table allows seats at every member', () => {
+    const d = mk()
+    const id = joinTables(d, ['a', 'b'])!
+    d.reservations = [{ id: 'r', who: { t: 'guest', id: d.guests[0].id }, where: { t: 'table', id }, exclusive: false }]
+    const c = compile(d, computeLayout(d))
+    const allowed = JSON.parse(c.json).allowed[0] as number[]
+    const l = computeLayout(d)
+    expect(allowed.length).toBe(l.seats.filter((s) => s.tableId !== 'c').length)
+  })
+  it('splitting copies reservations to the members; deleting a member dissolves a pair', () => {
+    const d = mk()
+    const id = joinTables(d, ['a', 'b'])!
+    d.reservations = [{ id: 'r', who: { t: 'guest', id: 'x' }, where: { t: 'table', id }, exclusive: false }]
+    splitCompound(d, id)
+    expect(d.compounds).toHaveLength(0)
+    expect(d.reservations.map((r) => r.where.id).sort()).toEqual(['a', 'b'])
+    joinTables(d, ['a', 'b'])
+    deleteTables(d, ['a'])
+    expect(d.compounds).toHaveLength(0)
+  })
+  it('keeps a manually removed chair available to bring back', () => {
+    const d = mk()
+    d.removedSeats = ['a:0']
+    const l = computeLayout(d)
+    expect(l.seatById.has('a:0')).toBe(false)
+    expect(l.spare.map((s) => s.id)).toContain('a:0')
   })
 })

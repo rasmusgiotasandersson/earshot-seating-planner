@@ -48,7 +48,7 @@ export async function generate() {
   const steps = Math.max(60_000, Math.min(400_000, doc.guests.length * 3000))
   stopped = false
   st.set({ run: { running: true, index: 0, total, progress: 0, error: null }, viewId: null })
-  const plan = { tables: doc.tables, decor: doc.decor, removedSeats: doc.removedSeats, w: doc.room.w, h: doc.room.h }
+  const plan = { tables: doc.tables, compounds: doc.compounds, decor: doc.decor, removedSeats: doc.removedSeats, w: doc.room.w, h: doc.room.h }
   let best: Arrangement | null = null
   try {
     for (let k = 0; k < total && !stopped; k++) {
