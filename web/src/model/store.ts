@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { makeDemo } from './demo'
+import { computeLayout } from './geometry'
 import type { Doc, EventMeta, Id, Step } from './types'
 
 export const uid = () => Math.random().toString(36).slice(2, 9)
@@ -40,7 +41,10 @@ function load(): Saved {
   for (const k of Object.keys(docs)) docs[k] = { ...docs[k], compounds: docs[k].compounds ?? [], addedSeats: docs[k].addedSeats ?? [], turned: docs[k].turned ?? {} }
   // The example always shows the current demo data; only generated arrangements are kept.
   const old = docs[EXAMPLE_ID]
-  docs[EXAMPLE_ID] = { ...makeDemo(), arrangements: old?.arrangements ?? [], currentId: old?.currentId ?? null }
+  const demo = makeDemo()
+  const topo = computeLayout(demo).topo
+  const kept = (old?.arrangements ?? []).filter((a) => a.topo === topo)
+  docs[EXAMPLE_ID] = { ...demo, arrangements: kept, currentId: kept.some((a) => a.id === old?.currentId) ? old!.currentId : null }
   return { events: [exampleMeta(), ...events], docs, currentId: null }
 }
 

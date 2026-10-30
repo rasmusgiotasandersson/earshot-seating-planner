@@ -89,8 +89,8 @@ export function makeDemo(): Doc {
     { ...newTable('t_a', 'Table A', 'round', 10, 4.6, 7.2) },
     { ...newTable('t_b', 'Table B', 'round', 10, 10, 7.4) },
     rect('t_c', 'Long table', 16.2, 8, 90, 3.25, 0.9, {}),
-    { ...newTable('t_d', 'Half moon', 'half', 8, 8, 12.6) },
-    { ...newTable('t_e', 'Table E', 'round', 8, 14.4, 12.2) },
+    { ...newTable('t_d', 'Half moon', 'half', 6, 8, 12.6) },
+    { ...newTable('t_e', 'Table E', 'round', 6, 14.4, 12.2) },
   ]
   const decor: Decor[] = [
     { id: 'd_stage', kind: 'stage', name: 'Stage', x: 2.6, y: 1.8, w: 3.6, h: 1.8, rot: 0 },
