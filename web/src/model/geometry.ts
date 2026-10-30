@@ -1,7 +1,9 @@
-import type { Decor, Doc, Id, Layout, Seat, Table } from './types'
+import type { Decor, Id, Layout, Room, Seat, Settings, Table, TableKind } from './types'
 
-export const PITCH = 0.65
 export const OFFSET = 0.3
+const SIDE_PITCH = 0.62
+const END_PITCH = 0.65
+const ROUND_PITCH = 0.8
 
 export interface Dims {
   /** rect: full length and width; round/half: diameter in both */
@@ -11,13 +13,46 @@ export interface Dims {
 }
 
 export function tableDims(t: Table): Dims {
+  if (t.kind === 'rect') return { w: t.w, h: t.h, r: Math.hypot(t.w, t.h) / 2 }
+  return { w: t.w, h: t.w, r: t.w / 2 }
+}
+
+/** How many chairs fit around a table of this size, before anything is in the way. */
+export function seatCounts(t: Table): { long: number; end: number; round: number } {
   if (t.kind === 'rect') {
-    const w = Math.max(1.2, t.n * PITCH)
-    const h = Math.max(0.9, t.m * PITCH)
-    return { w, h, r: Math.hypot(w, h) / 2 }
+    return { long: Math.max(1, Math.floor(t.w / SIDE_PITCH)), end: t.ends ? Math.floor(t.h / END_PITCH) : 0, round: 0 }
   }
-  const r = t.kind === 'round' ? Math.max(0.55, 0.1 * t.n) : Math.max(0.6, 0.18 * t.n)
-  return { w: 2 * r, h: 2 * r, r }
+  const R = t.w / 2 + OFFSET
+  const arc = t.kind === 'round' ? 2 * Math.PI * R : Math.PI * R
+  return { long: 0, end: 0, round: Math.max(2, Math.floor(arc / ROUND_PITCH)) }
+}
+
+export function chairTotal(t: Table): number {
+  const c = seatCounts(t)
+  return t.kind === 'rect' ? (t.top ? c.long : 0) + (t.bottom ? c.long : 0) + 2 * c.end : c.round
+}
+
+/** A new table sized to hold at least `seats` chairs. */
+export function newTable(id: string, name: string, kind: TableKind, seats: number, x: number, y: number): Table {
+  const t: Table = { id, name, kind, x, y, rot: 0, w: 1.5, h: kind === 'rect' ? 0.9 : 1.5, top: true, bottom: true, ends: true }
+  return resizeForSeats(t, seats)
+}
+
+export function resizeForSeats(t: Table, seats: number): Table {
+  const n = { ...t }
+  if (t.kind === 'rect') {
+    n.h = Math.max(t.h, 0.9)
+    for (let w = 1.2; w < 30; w += 0.05) {
+      n.w = Math.round(w * 100) / 100
+      if (chairTotal(n) >= seats) break
+    }
+  } else {
+    for (let d = 1.1; d < 12; d += 0.05) {
+      n.w = n.h = Math.round(d * 100) / 100
+      if (chairTotal(n) >= seats) break
+    }
+  }
+  return n
 }
 
 const rad = (deg: number) => (deg * Math.PI) / 180
@@ -48,31 +83,33 @@ interface Slot {
 
 function slots(t: Table): Slot[] {
   const d = tableDims(t)
+  const c = seatCounts(t)
   const out: Slot[] = []
   if (t.kind === 'rect') {
     const L = d.w
     const W = d.h
+    const n = c.long
     if (t.top)
-      for (let i = 0; i < t.n; i++)
-        out.push({ idx: i, lx: -L / 2 + ((i + 0.5) * L) / t.n, ly: -(W / 2 + OFFSET), angle: -Math.PI / 2, side: 'top' })
+      for (let i = 0; i < n; i++)
+        out.push({ idx: i, lx: -L / 2 + ((i + 0.5) * L) / n, ly: -(W / 2 + OFFSET), angle: -Math.PI / 2, side: 'top' })
     if (t.bottom)
-      for (let i = 0; i < t.n; i++)
-        out.push({ idx: t.n + i, lx: -L / 2 + ((i + 0.5) * L) / t.n, ly: W / 2 + OFFSET, angle: Math.PI / 2, side: 'bottom' })
-    for (let j = 0; j < t.m; j++) {
-      const ly = -W / 2 + ((j + 0.5) * W) / t.m
-      out.push({ idx: 2 * t.n + j, lx: L / 2 + OFFSET, ly, angle: 0, side: 'right' })
-      out.push({ idx: 2 * t.n + t.m + j, lx: -(L / 2 + OFFSET), ly, angle: Math.PI, side: 'left' })
+      for (let i = 0; i < n; i++)
+        out.push({ idx: n + i, lx: -L / 2 + ((i + 0.5) * L) / n, ly: W / 2 + OFFSET, angle: Math.PI / 2, side: 'bottom' })
+    for (let j = 0; j < c.end; j++) {
+      const ly = -W / 2 + ((j + 0.5) * W) / c.end
+      out.push({ idx: 2 * n + j, lx: L / 2 + OFFSET, ly, angle: 0, side: 'right' })
+      out.push({ idx: 2 * n + c.end + j, lx: -(L / 2 + OFFSET), ly, angle: Math.PI, side: 'left' })
     }
   } else if (t.kind === 'round') {
     const R = d.r + OFFSET
-    for (let k = 0; k < t.n; k++) {
-      const a = (2 * Math.PI * k) / t.n - Math.PI / 2
+    for (let k = 0; k < c.round; k++) {
+      const a = (2 * Math.PI * k) / c.round - Math.PI / 2
       out.push({ idx: k, lx: R * Math.cos(a), ly: R * Math.sin(a), angle: a, side: 'arc' })
     }
   } else {
     const R = d.r + OFFSET
-    for (let k = 0; k < t.n; k++) {
-      const a = -Math.PI + ((k + 0.5) * Math.PI) / t.n
+    for (let k = 0; k < c.round; k++) {
+      const a = -Math.PI + ((k + 0.5) * Math.PI) / c.round
       out.push({ idx: k, lx: R * Math.cos(a), ly: R * Math.sin(a), angle: a, side: 'arc' })
     }
   }
@@ -125,8 +162,24 @@ export function nearWeight(dist: number, radius: number): number {
   return Math.max(0.25, 1 - (0.75 * (dist - 1)) / (R - 1))
 }
 
-export function computeLayout(doc: Doc): Layout {
+export interface PlanLike {
+  tables: Table[]
+  decor: Decor[]
+  removedSeats: Id[]
+  room: Pick<Room, 'w' | 'h'>
+  settings: Pick<Settings, 'earshot' | 'coupleLink'>
+}
+
+export function topoKey(seatIds: string[]): string {
+  const s = [...seatIds].sort().join('|')
+  let h = 5381
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0
+  return `${seatIds.length}:${(h >>> 0).toString(36)}`
+}
+
+export function computeLayout(doc: PlanLike): Layout {
   const { tables, room, decor, settings } = doc
+  const gone = new Set(doc.removedSeats)
   const all: (Seat & { ti: number })[] = []
   const removed: Layout['removed'] = []
   tables.forEach((t, ti) => {
@@ -173,6 +226,8 @@ export function computeLayout(doc: Doc): Layout {
   const cluster = new Map<Id, number>()
   tables.forEach((t, i) => cluster.set(t.id, find(i)))
 
+  const spare: Seat[] = alive.filter((c) => gone.has(c.id)).map(({ ti, ...s }) => s)
+  alive = alive.filter((c) => !gone.has(c.id))
   const seats: Seat[] = alive.map(({ ti, ...s }) => s)
   const seatById = new Map(seats.map((s) => [s.id, s]))
   const seatIndex = new Map(seats.map((s, i) => [s.id, i]))
@@ -192,7 +247,7 @@ export function computeLayout(doc: Doc): Layout {
       }
       if (link) links.push([i, j])
     }
-  return { seats, seatById, seatIndex, cluster, near, links, removed }
+  return { seats, seatById, seatIndex, cluster, near, links, removed, spare, topo: topoKey(seats.map((x) => x.id)) }
 }
 
 export function nearestSeat(layout: Layout, x: number, y: number, maxDist = 0.6): Seat | null {

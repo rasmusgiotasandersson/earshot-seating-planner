@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { familyRequirements } from '../model/compile'
+import { categoryColors, fitColor, labelColor, numberRange } from '../model/colors'
+import { useKnows, useStats, useView } from '../model/derive'
 import { nearestSeat, snapTable, tableDims, toWorld } from '../model/geometry'
 import { initials, shortNames, textOn } from '../model/names'
-import { useKnows, useLayout, useSeating, useStats } from '../model/derive'
-import { useStore } from '../model/store'
+import { rescore } from '../model/run'
+import { useReadOnly, useStep, useStore } from '../model/store'
 import type { Id } from '../model/types'
 import { Floor, FloorDefs } from './Floor'
 import { Chair, DecorShape, FurnitureDefs, PlaceSetting, TableBody } from './Furniture'
@@ -16,29 +19,41 @@ type Drag =
   | { kind: 'rotate'; id: Id; decor?: boolean }
   | { kind: 'guest'; gid: Id; sx: number; sy: number; active: boolean }
 
-const ringColor = (dev: number) => (dev <= 0.15 ? '#3fae6a' : dev <= 0.3 ? '#e0a526' : '#d8504a')
-
 export function PlanCanvas() {
   const doc = useStore((s) => s.doc)
-  const tab = useStore((s) => s.tab)
+  const step = useStep()
+  const readOnly = useReadOnly()
   const selTable = useStore((s) => s.selTable)
   const selDecor = useStore((s) => s.selDecor)
-  const selGuest = useStore((s) => s.selGuest)
+  const selSeat = useStore((s) => s.selSeat)
   const hoverSeat = useStore((s) => s.hoverSeat)
+  const colorBy = useStore((s) => s.colorBy)
+  const highlight = useStore((s) => s.highlight)
+  const showCouples = useStore((s) => s.showCouples)
+  const showFamilies = useStore((s) => s.showFamilies)
   const showEarshot = useStore((s) => s.showEarshot)
-  const showSat = useStore((s) => s.showSatisfaction)
   const update = useStore((s) => s.update)
+  const updateResult = useStore((s) => s.updateResult)
   const set = useStore((s) => s.set)
 
-  const layout = useLayout()
-  const seating = useSeating(layout)
+  const v = useView()
+  const { layout, seating } = v
   const knows = useKnows()
   const stats = useStats(layout, seating, knows)
-  const nameStyle = doc.room.nameStyle ?? 'full'
+  const nameStyle = doc.room.nameStyle
   const names = useMemo(() => (nameStyle === 'full' ? new Map(doc.guests.map((g) => [g.id, g.name])) : shortNames(doc.guests)), [doc.guests, nameStyle])
   const guestById = useMemo(() => new Map(doc.guests.map((g) => [g.id, g])), [doc.guests])
   const gIndex = useMemo(() => new Map(doc.guests.map((g, i) => [g.id, i])), [doc.guests])
   const groupColor = useMemo(() => new Map(doc.groups.map((g) => [g.id, g.color])), [doc.groups])
+  const family = useMemo(() => familyRequirements(doc), [doc])
+  const cats = useMemo(() => (colorBy !== 'group' && colorBy !== 'fit' ? categoryColors(doc, colorBy) : new Map<string, string>()), [doc, colorBy])
+  const range = useMemo(() => (colorBy !== 'group' && colorBy !== 'fit' ? numberRange(doc, colorBy) : ([0, 1] as [number, number])), [doc, colorBy])
+
+  const floorMode = step === 'floor'
+  const rulesMode = step === 'rules'
+  const seatingMode = step === 'seating'
+  const editing = floorMode && !readOnly
+  const canSwap = seatingMode && !readOnly && !v.mismatch && !!v.arrangement
 
   const wrap = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
@@ -49,14 +64,13 @@ export function PlanCanvas() {
   const drag = useRef<Drag | null>(null)
   const [ghost, setGhost] = useState<{ gid: Id; x: number; y: number } | null>(null)
   const [dropSeat, setDropSeat] = useState<Id | null>(null)
-  const fitted = useRef(false)
   const touched = useRef(false)
 
   const fit = useCallback(() => {
     const pad = 1.2
-    const k = Math.min(size.w / (doc.room.w + 2 * pad), size.h / (doc.room.h + 2 * pad))
-    setView({ k, x: (size.w - doc.room.w * k) / 2, y: (size.h - doc.room.h * k) / 2 })
-  }, [size, doc.room.w, doc.room.h])
+    const k = Math.min(size.w / (v.w + 2 * pad), size.h / (v.h + 2 * pad))
+    setView({ k, x: (size.w - v.w * k) / 2, y: (size.h - v.h * k) / 2 })
+  }, [size, v.w, v.h])
 
   useEffect(() => {
     const el = wrap.current!
@@ -67,21 +81,9 @@ export function PlanCanvas() {
   }, [])
   // keep the room fitted until the user pans or zooms themselves
   useEffect(() => {
-    if (size.w > 50 && !touched.current) {
-      fitted.current = true
-      fit()
-    }
+    if (size.w > 50 && !touched.current) fit()
   }, [size, fit])
-  useEffect(() => {
-    const on = () => {
-      touched.current = false
-      fit()
-    }
-    window.addEventListener('fit-plan', on)
-    return () => window.removeEventListener('fit-plan', on)
-  }, [fit])
 
-  // wheel zoom needs a non-passive listener
   useEffect(() => {
     const el = svg.current!
     const onWheel = (e: WheelEvent) => {
@@ -90,10 +92,10 @@ export function PlanCanvas() {
       const r = el.getBoundingClientRect()
       const cx = e.clientX - r.left
       const cy = e.clientY - r.top
-      setView((v) => {
-        const k = Math.max(8, Math.min(220, v.k * Math.exp(-e.deltaY * 0.0015)))
-        const f = k / v.k
-        return { k, x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f }
+      setView((s) => {
+        const k = Math.max(8, Math.min(220, s.k * Math.exp(-e.deltaY * 0.0015)))
+        const f = k / s.k
+        return { k, x: cx - (cx - s.x) * f, y: cy - (cy - s.y) * f }
       })
     }
     el.addEventListener('wheel', onWheel, { passive: false })
@@ -102,8 +104,8 @@ export function PlanCanvas() {
 
   const world = (clientX: number, clientY: number): [number, number] => {
     const r = svg.current!.getBoundingClientRect()
-    const v = viewRef.current
-    return [(clientX - r.left - v.x) / v.k, (clientY - r.top - v.y) / v.k]
+    const s = viewRef.current
+    return [(clientX - r.left - s.x) / s.k, (clientY - r.top - s.y) / s.k]
   }
 
   const begin = (e: React.PointerEvent, d: Drag) => {
@@ -115,26 +117,25 @@ export function PlanCanvas() {
   const onBackgroundDown = (e: React.PointerEvent) => {
     svg.current!.setPointerCapture(e.pointerId)
     drag.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y }
-    set({ selTable: null, selDecor: null, selGuest: null })
+    set({ selTable: null, selDecor: null, selSeat: null })
   }
 
   const moveGuestTo = (gid: Id, seatId: Id) => {
-    update((d) => {
-      const from = d.seating[gid]
-      const occupant = Object.entries(d.seating).find(([, s]) => s === seatId)?.[0]
+    const arrId = v.arrangement?.id
+    if (!arrId) return
+    updateResult((d) => {
+      const a = d.arrangements.find((x) => x.id === arrId)
+      if (!a) return
+      const from = a.seating[gid]
+      const occupant = Object.entries(a.seating).find(([, s]) => s === seatId)?.[0]
       if (occupant === gid) return
-      d.seating[gid] = seatId
-      if (d.pins[gid]) d.pins[gid] = seatId
+      a.seating[gid] = seatId
       if (occupant) {
-        if (from) {
-          d.seating[occupant] = from
-          if (d.pins[occupant]) d.pins[occupant] = from
-        } else {
-          delete d.seating[occupant]
-          delete d.pins[occupant]
-        }
+        if (from) a.seating[occupant] = from
+        else delete a.seating[occupant]
       }
     })
+    void rescore(arrId)
   }
 
   const onMove = (e: React.PointerEvent) => {
@@ -142,23 +143,19 @@ export function PlanCanvas() {
     if (!d) return
     if (d.kind === 'pan') {
       touched.current = true
-      setView((v) => ({ ...v, x: d.vx + e.clientX - d.sx, y: d.vy + e.clientY - d.sy }))
+      setView((s) => ({ ...s, x: d.vx + e.clientX - d.sx, y: d.vy + e.clientY - d.sy }))
     } else if (d.kind === 'table') {
       const [wx, wy] = world(e.clientX, e.clientY)
-      let nx = Math.round((wx - d.ox) * 20) / 20
-      let ny = Math.round((wy - d.oy) * 20) / 20
       update((dd) => {
         const t = dd.tables.find((x) => x.id === d.id)
         if (!t) return
-        t.x = nx
-        t.y = ny
+        t.x = Math.round((wx - d.ox) * 20) / 20
+        t.y = Math.round((wy - d.oy) * 20) / 20
         if (!e.altKey) {
           const s = snapTable(t, dd.tables.filter((o) => o.id !== t.id))
-          nx = s.x
-          ny = s.y
+          t.x = Math.round(s.x * 100) / 100
+          t.y = Math.round(s.y * 100) / 100
         }
-        t.x = Math.round(nx * 100) / 100
-        t.y = Math.round(ny * 100) / 100
       }, 'move-' + d.id)
     } else if (d.kind === 'decor') {
       const [wx, wy] = world(e.clientX, e.clientY)
@@ -196,28 +193,13 @@ export function PlanCanvas() {
         const [wx, wy] = world(e.clientX, e.clientY)
         const s = nearestSeat(layout, wx, wy, 0.7)
         if (s) moveGuestTo(d.gid, s.id)
-      } else {
-        set({ selGuest: d.gid })
       }
       setGhost(null)
       setDropSeat(null)
     }
   }
 
-  const onDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    const gid = e.dataTransfer.getData('text/guest')
-    if (!gid) return
-    const [wx, wy] = world(e.clientX, e.clientY)
-    const s = nearestSeat(layout, wx, wy, 0.8)
-    if (s) moveGuestTo(gid, s.id)
-    setDropSeat(null)
-  }
-
-  const editing = tab === 'room'
-  const seatsMode = tab === 'seating'
-
-  const focusSeat = hoverSeat ?? (selGuest ? seating.guestSeat.get(selGuest) ?? null : null)
+  const focusSeat = showEarshot ? hoverSeat : null
   const focus = focusSeat ? layout.seatById.get(focusSeat) : null
   const focusIdx = focusSeat ? layout.seatIndex.get(focusSeat) : undefined
   const focusGuest = focusSeat ? seating.seatGuest.get(focusSeat) : undefined
@@ -226,78 +208,83 @@ export function PlanCanvas() {
     return layout.near.filter(([a, b]) => a === focusIdx || b === focusIdx).map(([a, b, w]) => ({ other: layout.seats[a === focusIdx ? b : a], w }))
   }, [layout, focusIdx])
 
-  const couples = useMemo(() => {
-    const out: { a: Id; b: Id }[] = []
-    for (const g of doc.guests) if (g.partnerId && g.id < g.partnerId) out.push({ a: g.id, b: g.partnerId })
+  const pairs = useMemo(() => {
+    const out: { a: Id; b: Id; kind: 'couple' | 'family' }[] = []
+    for (const g of doc.guests) if (g.partnerId && g.id < g.partnerId) out.push({ a: g.id, b: g.partnerId, kind: 'couple' })
+    for (const [c, ps] of family) for (const p of ps) out.push({ a: c, b: p, kind: 'family' })
     return out
-  }, [doc.guests])
+  }, [doc.guests, family])
+
+  const reservedTables = useMemo(() => new Set(doc.reservations.flatMap((r) => (r.where.t === 'table' ? [r.where.id] : []))), [doc.reservations])
+  const reservedSeats = useMemo(() => new Set(doc.reservations.flatMap((r) => (r.where.t === 'seat' ? [r.where.id] : []))), [doc.reservations])
 
   const seatedList = layout.seats.flatMap((s) => {
     const gid = seating.seatGuest.get(s.id)
-    return gid ? [{ seat: s, guest: guestById.get(gid)! }] : []
+    return gid ? [{ seat: s, guest: guestById.get(gid)! }].filter((x) => x.guest) : []
   })
 
-  const selT = doc.tables.find((t) => t.id === selTable)
-  const selD = doc.decor.find((d) => d.id === selDecor)
+  const selT = v.tables.find((t) => t.id === selTable)
+  const selD = v.decor.find((d) => d.id === selDecor)
   const rotHandle = (o: { x: number; y: number; rot: number }, extent: number): [number, number] => toWorld(o, 0, -extent - 0.7)
+
+  const avatarColor = (guestId: Id, seatId: Id): string => {
+    const g = guestById.get(guestId)!
+    if (colorBy === 'fit') {
+      const f = stats.fraction.get(seatId)
+      return fitColor(f === undefined ? null : Math.abs(f - (stats.target.get(seatId) ?? doc.settings.target)))
+    }
+    if (colorBy !== 'group') return labelColor(doc, g, colorBy, cats, range)
+    return (g.groupId && groupColor.get(g.groupId)) || '#9aa0a6'
+  }
+  const dimmed = (g: { labels: Record<string, string | number> }) => !!highlight && String(g.labels[highlight.labelId] ?? '') !== highlight.value
 
   return (
     <div className="plan" ref={wrap}>
-      <svg
-        ref={svg}
-        width={size.w}
-        height={size.h}
-        onPointerDown={onBackgroundDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onDragOver={(e) => {
-          e.preventDefault()
-          const [wx, wy] = world(e.clientX, e.clientY)
-          setDropSeat(nearestSeat(layout, wx, wy, 0.8)?.id ?? null)
-        }}
-        onDragLeave={() => setDropSeat(null)}
-        onDrop={onDrop}
-      >
+      <svg ref={svg} width={size.w} height={size.h} onPointerDown={onBackgroundDown} onPointerMove={onMove} onPointerUp={onUp}>
         <defs>
           <FloorDefs />
           <FurnitureDefs />
         </defs>
         <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-          <Floor room={doc.room} />
+          <Floor room={{ ...doc.room, w: v.w, h: v.h }} />
 
-          {doc.decor.map((c) => (
+          {v.decor.map((c) => (
             <g key={c.id} onPointerDown={editing ? (e) => { const [wx, wy] = world(e.clientX, e.clientY); set({ selDecor: c.id, selTable: null }); begin(e, { kind: 'decor', id: c.id, ox: wx - c.x, oy: wy - c.y }) } : undefined} style={{ cursor: editing ? 'move' : undefined }}>
               <DecorShape c={c} selected={selDecor === c.id && editing} />
             </g>
           ))}
 
-          {doc.tables.map((t) => (
-            <g key={t.id} onPointerDown={editing ? (e) => { const [wx, wy] = world(e.clientX, e.clientY); set({ selTable: t.id, selDecor: null }); begin(e, { kind: 'table', id: t.id, ox: wx - t.x, oy: wy - t.y }) } : undefined} style={{ cursor: editing ? 'move' : undefined }}>
-              <TableBody t={t} room={doc.room} selected={selTable === t.id && editing} />
+          {v.tables.map((t) => (
+            <g key={t.id}
+              onPointerDown={editing ? (e) => { const [wx, wy] = world(e.clientX, e.clientY); set({ selTable: t.id, selDecor: null }); begin(e, { kind: 'table', id: t.id, ox: wx - t.x, oy: wy - t.y }) } : rulesMode ? (e) => { e.stopPropagation(); set({ selTable: t.id, selSeat: null }) } : undefined}
+              style={{ cursor: editing ? 'move' : rulesMode ? 'pointer' : undefined }}>
+              <TableBody t={t} room={doc.room} selected={selTable === t.id && (editing || rulesMode)} reserved={rulesMode && reservedTables.has(t.id)} />
             </g>
           ))}
 
           {doc.room.placeSettings && layout.seats.map((s) => <PlaceSetting key={s.id} x={s.x} y={s.y} angle={s.angle} />)}
 
-          {editing && layout.removed.map((r, i) => <Chair key={i} style={doc.room.chairStyle} x={r.x} y={r.y} angle={0} ghost />)}
+          {floorMode && layout.removed.map((r, i) => <Chair key={i} style={doc.room.chairStyle} x={r.x} y={r.y} angle={0} ghost />)}
+          {rulesMode && layout.spare.map((s) => (
+            <g key={s.id} onPointerDown={(e) => { e.stopPropagation(); set({ selSeat: s.id, selTable: null }) }} style={{ cursor: 'pointer' }}>
+              <Chair style={doc.room.chairStyle} x={s.x} y={s.y} angle={s.angle} ghost />
+              {selSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="none" stroke="#5b8def" strokeWidth={0.05} />}
+            </g>
+          ))}
 
-          {/* couples */}
-          {couples.map(({ a, b }) => {
+          {seatingMode && pairs.filter((p) => (p.kind === 'couple' ? showCouples : showFamilies)).map(({ a, b, kind }) => {
             const sa = layout.seatById.get(seating.guestSeat.get(a) ?? '')
             const sb = layout.seatById.get(seating.guestSeat.get(b) ?? '')
-            if (!sa || !sb || Math.hypot(sa.x - sb.x, sa.y - sb.y) > 2.2) return null
-            const mx = (sa.x + sb.x) / 2
-            const my = (sa.y + sb.y) / 2
+            if (!sa || !sb || Math.hypot(sa.x - sb.x, sa.y - sb.y) > 2.4) return null
             return (
-              <g key={a + b} pointerEvents="none">
-                <line x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke="#f06292" strokeWidth={0.07} strokeLinecap="round" opacity={0.55} />
-                <text x={mx} y={my + 0.05} textAnchor="middle" fontSize={0.2}>❤</text>
+              <g key={a + b + kind} pointerEvents="none">
+                <line x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke={kind === 'couple' ? '#f06292' : '#4a90d9'} strokeWidth={0.09} strokeLinecap="round" opacity={0.7} />
+                <text x={(sa.x + sb.x) / 2} y={(sa.y + sb.y) / 2 + 0.06} textAnchor="middle" fontSize={0.2}>{kind === 'couple' ? '❤' : '👶'}</text>
               </g>
             )
           })}
 
-          {/* earshot of the focused seat, under chairs so it never hides people */}
-          {showEarshot && focus && !ghost && (
+          {showEarshot && focus && !ghost && seatingMode && (
             <g pointerEvents="none">
               <circle cx={focus.x} cy={focus.y} r={doc.settings.earshot} fill="#5b8def" opacity={0.06} stroke="#5b8def" strokeOpacity={0.35} strokeWidth={0.02} strokeDasharray="0.1 0.08" />
               {earshotLines.map(({ other, w }) => {
@@ -309,47 +296,44 @@ export function PlanCanvas() {
             </g>
           )}
 
-          {layout.seats.map((s) => (
-            <g
-              key={s.id}
-              onPointerEnter={() => set({ hoverSeat: s.id })}
-              onPointerLeave={() => set({ hoverSeat: null })}
-            >
-              <Chair style={doc.room.chairStyle} x={s.x} y={s.y} angle={s.angle} />
-              <circle cx={s.x} cy={s.y} r={0.27} fill="transparent" />
-              {dropSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="#5b8def" opacity={0.35} stroke="#5b8def" strokeWidth={0.04} pointerEvents="none" />}
-            </g>
-          ))}
+          {layout.seats.map((s) => {
+            const gid = seating.seatGuest.get(s.id)
+            const kid = !!gid && family.has(gid)
+            return (
+              <g key={s.id}
+                onPointerDown={rulesMode ? (e) => { e.stopPropagation(); set({ selSeat: s.id, selTable: null }) } : undefined}
+                onPointerEnter={() => set({ hoverSeat: s.id })} onPointerLeave={() => set({ hoverSeat: null })}
+                style={{ cursor: rulesMode ? 'pointer' : undefined }}>
+                <Chair style={doc.room.chairStyle} x={s.x} y={s.y} angle={s.angle} small={kid} />
+                <circle cx={s.x} cy={s.y} r={0.27} fill="transparent" />
+                {rulesMode && reservedSeats.has(s.id) && <circle cx={s.x} cy={s.y} r={0.24} fill="#e0a526" opacity={0.5} />}
+                {rulesMode && selSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="none" stroke="#5b8def" strokeWidth={0.05} />}
+                {dropSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="#5b8def" opacity={0.35} stroke="#5b8def" strokeWidth={0.04} pointerEvents="none" />}
+              </g>
+            )
+          })}
 
-          {seatedList.map(({ seat, guest }) => {
-            const color = (guest.groupId && groupColor.get(guest.groupId)) || '#9aa0a6'
-            const f = stats.fraction.get(seat.id)
-            const t = stats.target.get(seat.id) ?? doc.settings.target
-            const dev = f === undefined ? null : Math.abs(f - t)
-            const pinned = doc.pins[guest.id] === seat.id
-            const sel = selGuest === guest.id
+          {seatingMode && seatedList.map(({ seat, guest }) => {
+            const color = avatarColor(guest.id, seat.id)
             const nx = Math.cos(seat.angle)
             const ny = Math.sin(seat.angle)
+            const kid = family.has(guest.id)
             const ax = seat.x - nx * 0.05
             const ay = seat.y - ny * 0.05
+            const r = kid ? 0.13 : 0.165
             // names beside a rectangular side would overlap each other, so they run along the chair's axis
             const vertical = (seat.side === 'top' || seat.side === 'bottom') && Math.abs(ny) > 0.8
             const anchor = nx > 0.35 ? 'start' : nx < -0.35 ? 'end' : 'middle'
-            const dragging = ghost?.gid === guest.id
             const lx = seat.x + nx * 0.58
             const ly = seat.y + ny * 0.58
+            const dragging = ghost?.gid === guest.id
             return (
-              <g key={guest.id} opacity={dragging ? 0.35 : 1}
-                onPointerDown={(e) => seatsMode && begin(e, { kind: 'guest', gid: guest.id, sx: e.clientX, sy: e.clientY, active: false })}
-                onPointerEnter={() => set({ hoverSeat: seat.id })}
-                onPointerLeave={() => set({ hoverSeat: null })}
-                style={{ cursor: seatsMode ? 'grab' : 'default' }}
-              >
-                {showSat && dev !== null && <circle cx={ax} cy={ay} r={0.2} fill="none" stroke={ringColor(dev)} strokeWidth={0.05} />}
-                {sel && <circle cx={ax} cy={ay} r={0.28} fill="none" stroke="#5b8def" strokeWidth={0.04} />}
-                <circle cx={ax} cy={ay} r={0.165} fill={color} stroke="#ffffffcc" strokeWidth={0.02} />
-                <text x={ax} y={ay + 0.05} textAnchor="middle" fontSize={0.13} fontWeight={700} fill={textOn(color)} pointerEvents="none">{initials(guest.name)}</text>
-                {pinned && <text x={ax + 0.13} y={ay - 0.1} fontSize={0.16} pointerEvents="none">📌</text>}
+              <g key={guest.id} opacity={dragging ? 0.35 : dimmed(guest) ? 0.22 : 1}
+                onPointerDown={(e) => canSwap && begin(e, { kind: 'guest', gid: guest.id, sx: e.clientX, sy: e.clientY, active: false })}
+                onPointerEnter={() => set({ hoverSeat: seat.id })} onPointerLeave={() => set({ hoverSeat: null })}
+                style={{ cursor: canSwap ? 'grab' : 'default' }}>
+                <circle cx={ax} cy={ay} r={r} fill={color} stroke="#ffffffcc" strokeWidth={0.02} />
+                <text x={ax} y={ay + 0.045} textAnchor="middle" fontSize={kid ? 0.11 : 0.13} fontWeight={700} fill={textOn(color)} pointerEvents="none">{initials(guest.name)}</text>
                 {view.k > 26 && (
                   <text
                     transform={vertical ? `translate(${lx} ${ly}) rotate(${ny < 0 ? -90 : 90})` : undefined}
@@ -369,7 +353,6 @@ export function PlanCanvas() {
             )
           })}
 
-          {/* handles for the selected table/decor */}
           {editing && selT && (() => {
             const [hx, hy] = rotHandle(selT, tableDims(selT).r)
             const [bx, by] = toWorld(selT, 0, -tableDims(selT).r - 0.1)
@@ -400,31 +383,41 @@ export function PlanCanvas() {
       </svg>
       <div className="plan-tools">
         <button onClick={() => { touched.current = false; fit() }} title="Fit room in view">⤢ Fit</button>
-        <button onClick={() => setView((v) => ({ ...v, k: Math.min(220, v.k * 1.25), x: size.w / 2 - (size.w / 2 - v.x) * 1.25, y: size.h / 2 - (size.h / 2 - v.y) * 1.25 }))}>＋</button>
-        <button onClick={() => setView((v) => ({ ...v, k: Math.max(8, v.k / 1.25), x: size.w / 2 - (size.w / 2 - v.x) / 1.25, y: size.h / 2 - (size.h / 2 - v.y) / 1.25 }))}>－</button>
+        <button onClick={() => setView((s) => ({ ...s, k: Math.min(220, s.k * 1.25), x: size.w / 2 - (size.w / 2 - s.x) * 1.25, y: size.h / 2 - (size.h / 2 - s.y) * 1.25 }))}>＋</button>
+        <button onClick={() => setView((s) => ({ ...s, k: Math.max(8, s.k / 1.25), x: size.w / 2 - (size.w / 2 - s.x) / 1.25, y: size.h / 2 - (size.h / 2 - s.y) / 1.25 }))}>－</button>
       </div>
-      <Legend />
+      {seatingMode && <Legend />}
     </div>
   )
 }
 
 function Legend() {
-  const groups = useStore((s) => s.doc.groups)
-  const showSat = useStore((s) => s.showSatisfaction)
+  const doc = useStore((s) => s.doc)
+  const colorBy = useStore((s) => s.colorBy)
+  if (colorBy === 'fit')
+    return (
+      <div className="legend">
+        <span><i style={{ background: '#3fae6a' }} />Close to what you asked for</span>
+        <span><i style={{ background: '#e0a526' }} />Somewhat off</span>
+        <span><i style={{ background: '#d8504a' }} />Far off</span>
+      </div>
+    )
+  if (colorBy !== 'group') {
+    const def = doc.labels.find((l) => l.id === colorBy)
+    if (!def) return null
+    if (def.kind === 'number') {
+      const [lo, hi] = numberRange(doc, colorBy)
+      return <div className="legend"><span>{def.name}: {lo}</span><span className="ramp" /><span>{hi}</span></div>
+    }
+    return (
+      <div className="legend">
+        {[...categoryColors(doc, colorBy)].map(([val, c]) => <span key={val}><i style={{ background: c }} />{val}</span>)}
+      </div>
+    )
+  }
   return (
     <div className="legend">
-      {groups.map((g) => (
-        <span key={g.id}><i style={{ background: g.color }} />{g.name}</span>
-      ))}
-      {showSat && (
-        <>
-          <span className="sep" />
-          <span title="Ring colour shows how close each guest's share of known neighbours is to their target"><b>Ring = share of neighbours known vs target:</b></span>
-          <span><i className="ring" style={{ borderColor: '#3fae6a' }} />within 15 pts</span>
-          <span><i className="ring" style={{ borderColor: '#e0a526' }} />15–30 pts off</span>
-          <span><i className="ring" style={{ borderColor: '#d8504a' }} />over 30 pts off</span>
-        </>
-      )}
+      {doc.groups.map((g) => <span key={g.id}><i style={{ background: g.color }} />{g.name}</span>)}
     </div>
   )
 }

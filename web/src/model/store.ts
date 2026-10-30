@@ -1,106 +1,218 @@
 import { create } from 'zustand'
 import { makeDemo } from './demo'
-import type { Doc, Id } from './types'
-import type { Report } from '../engine/client'
-
-export type Tab = 'guests' | 'groups' | 'labels' | 'room' | 'seating'
+import type { Doc, EventMeta, Id, Step } from './types'
 
 export const uid = () => Math.random().toString(36).slice(2, 9)
 
-const KEY = 'table-seating-doc-v1'
+const KEY = 'table-seating-v2'
+export const EXAMPLE_ID = 'example'
 
-function load(): Doc {
+export function blankDoc(): Doc {
+  const d = makeDemo()
+  return {
+    ...d,
+    cap: null, guests: [], groups: [], labels: [], exceptions: [], rules: [], reservations: [],
+    tables: [], decor: [], removedSeats: [], arrangements: [], currentId: null,
+    room: { ...d.room, w: 18, h: 12 },
+  }
+}
+
+interface Saved {
+  events: EventMeta[]
+  docs: Record<Id, Doc>
+  currentId: Id | null
+}
+
+function exampleMeta(updated = 0): EventMeta {
+  return { id: EXAMPLE_ID, title: 'Example: Four franchises at one wedding', example: true, updated, step: 'seating' }
+}
+
+function load(): Saved {
+  let saved: Saved | null = null
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw) as Doc
+    if (raw) saved = JSON.parse(raw) as Saved
   } catch {
-    /* fall through to demo */
+    /* start fresh */
   }
-  return makeDemo()
+  const events = (saved?.events ?? []).filter((e) => e.id !== EXAMPLE_ID)
+  const docs = { ...(saved?.docs ?? {}) }
+  // The example always shows the current demo data; only generated arrangements are kept.
+  const old = docs[EXAMPLE_ID]
+  docs[EXAMPLE_ID] = { ...makeDemo(), arrangements: old?.arrangements ?? [], currentId: old?.currentId ?? null }
+  return { events: [exampleMeta(), ...events], docs, currentId: null }
 }
 
-interface Run {
-  running: boolean
-  progress: number
-  temperature: number
-  acceptance: number
-  history: number[]
-  error: string | null
+export interface Draft {
+  seating: Record<Id, Id>
 }
+
+export type ColorBy = 'group' | 'fit' | Id
 
 interface Store {
+  events: EventMeta[]
+  docs: Record<Id, Doc>
+  currentId: Id | null
   doc: Doc
   past: Doc[]
   future: Doc[]
-  tab: Tab
   selTable: Id | null
   selDecor: Id | null
-  selGuest: Id | null
+  selSeat: Id | null
   hoverSeat: Id | null
+  viewId: Id | null
+  draft: Draft | null
+  colorBy: ColorBy
+  highlight: { labelId: Id; value: string } | null
+  showCouples: boolean
+  showFamilies: boolean
   showEarshot: boolean
-  showSatisfaction: boolean
-  report: Report | null
-  run: Run
+  rank: 'score' | 'time'
+  run: { running: boolean; index: number; total: number; progress: number; error: string | null }
+
   update: (fn: (d: Doc) => void, coalesce?: string) => void
-  setDoc: (d: Doc) => void
+  /** Allowed even on the read-only example: generated results are not edits. */
+  updateResult: (fn: (d: Doc) => void) => void
   undo: () => void
   redo: () => void
+  openEvent: (id: Id) => void
+  goHome: () => void
+  createEvent: () => void
+  copyEvent: (id: Id) => void
+  deleteEvent: (id: Id) => void
+  setTitle: (title: string) => void
+  setStep: (step: Step) => void
   set: (p: Partial<Store>) => void
 }
 
+const initial = load()
 let lastKey = ''
 let lastAt = 0
 
-export const useStore = create<Store>((set, get) => ({
-  doc: load(),
-  past: [],
-  future: [],
-  tab: 'seating',
-  selTable: null,
-  selDecor: null,
-  selGuest: null,
-  hoverSeat: null,
-  showEarshot: true,
-  showSatisfaction: true,
-  report: null,
-  run: { running: false, progress: 0, temperature: 0, acceptance: 0, history: [], error: null },
-  update: (fn, coalesce) => {
-    const { doc, past } = get()
-    const next = structuredClone(doc)
-    fn(next)
-    const now = Date.now()
-    const merge = coalesce !== undefined && coalesce === lastKey && now - lastAt < 900
-    lastKey = coalesce ?? ''
-    lastAt = now
-    set({ doc: next, past: merge ? past : [...past.slice(-60), doc], future: [] })
-  },
-  setDoc: (d) => set({ doc: d, past: [...get().past.slice(-60), get().doc], future: [] }),
-  undo: () => {
-    const { past, doc, future } = get()
-    if (!past.length) return
-    set({ doc: past[past.length - 1], past: past.slice(0, -1), future: [doc, ...future] })
-  },
-  redo: () => {
-    const { past, doc, future } = get()
-    if (!future.length) return
-    set({ doc: future[0], past: [...past, doc], future: future.slice(1) })
-  },
-  set: (p) => set(p),
-}))
+const emptyRun = { running: false, index: 0, total: 0, progress: 0, error: null }
+
+export const useStore = create<Store>((set, get) => {
+  const commit = (doc: Doc, extra: Partial<Store> = {}) => {
+    const { currentId, docs, events } = get()
+    set({
+      doc,
+      docs: currentId ? { ...docs, [currentId]: doc } : docs,
+      events: events.map((e) => (e.id === currentId ? { ...e, updated: Date.now() } : e)),
+      ...extra,
+    })
+  }
+  const isExample = () => get().currentId === EXAMPLE_ID
+
+  return {
+    events: initial.events,
+    docs: initial.docs,
+    currentId: null,
+    doc: blankDoc(),
+    past: [],
+    future: [],
+    selTable: null,
+    selDecor: null,
+    selSeat: null,
+    hoverSeat: null,
+    viewId: null,
+    draft: null,
+    colorBy: 'group',
+    highlight: null,
+    showCouples: false,
+    showFamilies: false,
+    showEarshot: false,
+    rank: 'score',
+    run: emptyRun,
+
+    update: (fn, coalesce) => {
+      if (isExample() || !get().currentId) return
+      const { doc, past } = get()
+      const next = structuredClone(doc)
+      fn(next)
+      const now = Date.now()
+      const merge = coalesce !== undefined && coalesce === lastKey && now - lastAt < 900
+      lastKey = coalesce ?? ''
+      lastAt = now
+      commit(next, { past: merge ? past : [...past.slice(-60), doc], future: [] })
+    },
+    updateResult: (fn) => {
+      if (!get().currentId) return
+      const next = structuredClone(get().doc)
+      fn(next)
+      commit(next)
+    },
+    undo: () => {
+      const { past, doc, future } = get()
+      if (!past.length || isExample()) return
+      commit(past[past.length - 1], { past: past.slice(0, -1), future: [doc, ...future] })
+    },
+    redo: () => {
+      const { past, doc, future } = get()
+      if (!future.length || isExample()) return
+      commit(future[0], { past: [...past, doc], future: future.slice(1) })
+    },
+    openEvent: (id) => {
+      const doc = get().docs[id]
+      if (!doc) return
+      set({ currentId: id, doc, past: [], future: [], selTable: null, selDecor: null, selSeat: null, viewId: null, draft: null, run: emptyRun, highlight: null, colorBy: 'group' })
+    },
+    goHome: () => set({ currentId: null }),
+    createEvent: () => {
+      const id = uid()
+      const doc = blankDoc()
+      set((s) => ({
+        events: [...s.events, { id, title: 'Untitled event', updated: Date.now(), step: 'event' }],
+        docs: { ...s.docs, [id]: doc },
+      }))
+      get().openEvent(id)
+    },
+    copyEvent: (id) => {
+      const src = get().docs[id]
+      const meta = get().events.find((e) => e.id === id)
+      if (!src || !meta) return
+      const nid = uid()
+      const title = meta.example ? 'My copy of the example' : meta.title + ' (copy)'
+      set((s) => ({
+        events: [...s.events, { id: nid, title, updated: Date.now(), step: meta.example ? 'guests' : meta.step }],
+        docs: { ...s.docs, [nid]: structuredClone(src) },
+      }))
+      get().openEvent(nid)
+    },
+    deleteEvent: (id) => {
+      if (id === EXAMPLE_ID) return
+      set((s) => {
+        const docs = { ...s.docs }
+        delete docs[id]
+        return { events: s.events.filter((e) => e.id !== id), docs, currentId: s.currentId === id ? null : s.currentId }
+      })
+    },
+    setTitle: (title) => {
+      if (isExample()) return
+      set((s) => ({ events: s.events.map((e) => (e.id === s.currentId ? { ...e, title } : e)) }))
+    },
+    setStep: (step) => set((s) => ({ events: s.events.map((e) => (e.id === s.currentId ? { ...e, step } : e)), selTable: null, selDecor: null, selSeat: null })),
+    set: (p) => set(p),
+  }
+})
 
 let timer: number | undefined
 useStore.subscribe((s, prev) => {
-  if (s.doc === prev.doc) return
+  if (s.docs === prev.docs && s.events === prev.events) return
   window.clearTimeout(timer)
   timer = window.setTimeout(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(s.doc))
+      const { events, docs } = useStore.getState()
+      localStorage.setItem(KEY, JSON.stringify({ events, docs, currentId: null } satisfies Saved))
     } catch {
       /* storage full or unavailable: the plan still works, it just won't persist */
     }
   }, 300)
 })
 
-export function resetDemo() {
-  useStore.getState().setDoc(makeDemo())
+export function useReadOnly(): boolean {
+  return useStore((s) => s.currentId === EXAMPLE_ID)
+}
+
+export function useStep(): Step {
+  return useStore((s) => s.events.find((e) => e.id === s.currentId)?.step ?? 'event')
 }

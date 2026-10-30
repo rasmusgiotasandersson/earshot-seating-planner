@@ -1,3 +1,4 @@
+import { newTable } from './geometry'
 import type { Decor, Doc, Exception, Guest, Reservation, Table } from './types'
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
@@ -10,7 +11,7 @@ const FRANCHISES: { id: string; name: string; color: string; people: Row[] }[] =
     people: [
       ['Luke Skywalker', 'Good', 38], ['Leia Organa', 'Good', 38], ['Han Solo', 'Good', 42], ['Chewbacca', 'Good', 200],
       ['Obi-Wan Kenobi', 'Good', 57], ['Yoda', 'Good', 900], ['Darth Vader', 'Evil', 45], ['Emperor Palpatine', 'Evil', 66],
-      ['Boba Fett', 'Evil', 48], ['Lando Calrissian', 'Good', 44], ['Grogu', 'Good', 5, 'Child'],
+      ['Boba Fett', 'Evil', 48], ['Lando Calrissian', 'Good', 44], ['Din Djarin', 'Good', 40], ['Grogu', 'Good', 5, 'Child'],
     ],
   },
   {
@@ -26,7 +27,7 @@ const FRANCHISES: { id: string; name: string; color: string; people: Row[] }[] =
     people: [
       ['Mickey Mouse', 'Good', 95], ['Minnie Mouse', 'Good', 95], ['Donald Duck', 'Good', 90], ['Goofy', 'Good', 92],
       ['Elsa', 'Good', 25], ['Anna', 'Good', 21], ['Kristoff', 'Good', 24], ['Belle', 'Good', 20], ['The Beast', 'Good', 24],
-      ['Maleficent', 'Evil', 60], ['Cruella de Vil', 'Evil', 52], ['Jafar', 'Evil', 45], ['Lilo', 'Good', 7, 'Child'],
+      ['Maleficent', 'Evil', 60], ['Cruella de Vil', 'Evil', 52], ['Jafar', 'Evil', 45], ['Nani Pelekai', 'Good', 19], ['Lilo', 'Good', 7, 'Child'],
     ],
   },
   {
@@ -65,6 +66,11 @@ export function makeDemo(): Doc {
     gb.partnerId = ga.id
   }
   const g = (name: string) => 'g_' + slug(name)
+  const child = (kid: string, parent: string, role: 'mother' | 'father' | 'parent') => {
+    guests.find((x) => x.name === kid)!.parents = [{ id: g(parent), role }]
+  }
+  child('Grogu', 'Din Djarin', 'father')
+  child('Lilo', 'Nani Pelekai', 'parent')
   const exceptions: Exception[] = [
     { id: 'e1', a: { t: 'group', id: 'disney' }, b: { t: 'group', id: 'starwars' }, knows: true },
     { id: 'e2', a: { t: 'guest', id: g('Mickey Mouse') }, b: { t: 'group', id: 'hp' }, knows: true },
@@ -75,18 +81,23 @@ export function makeDemo(): Doc {
     { id: 'e7', a: { t: 'guest', id: g('Han Solo') }, b: { t: 'guest', id: g('Emperor Palpatine') }, knows: false },
     { id: 'e8', a: { t: 'guest', id: g('Gollum') }, b: { t: 'guest', id: g('Legolas') }, knows: false },
   ]
+  const rect = (id: string, name: string, x: number, y: number, rot: number, w: number, h: number, sides: Partial<Table>): Table => ({
+    id, name, kind: 'rect', x, y, rot, w, h, top: true, bottom: true, ends: false, ...sides,
+  })
   const tables: Table[] = [
-    { id: 't_head', name: 'Honorary table', kind: 'rect', x: 10, y: 2.1, rot: 0, n: 6, m: 0, top: false, bottom: true },
-    { id: 't_a', name: 'Table A', kind: 'round', x: 4.6, y: 7.2, rot: 0, n: 10, m: 0, top: true, bottom: true },
-    { id: 't_b', name: 'Table B', kind: 'round', x: 10, y: 7.4, rot: 0, n: 10, m: 0, top: true, bottom: true },
-    { id: 't_c', name: 'Long table', kind: 'rect', x: 16.2, y: 8, rot: 90, n: 5, m: 0, top: true, bottom: true },
-    { id: 't_d', name: 'Half moon', kind: 'half', x: 8, y: 13.2, rot: 0, n: 8, m: 0, top: true, bottom: true },
-    { id: 't_kids', name: "Kids' table", kind: 'round', x: 14.6, y: 12.2, rot: 0, n: 4, m: 0, top: true, bottom: true },
+    rect('t_head', 'Honorary table', 10, 2.1, 0, 3.9, 0.9, { top: false }),
+    { ...newTable('t_a', 'Table A', 'round', 10, 4.6, 7.2) },
+    { ...newTable('t_b', 'Table B', 'round', 10, 10, 7.4) },
+    rect('t_c', 'Long table', 16.2, 8, 90, 3.25, 0.9, {}),
+    { ...newTable('t_d', 'Half moon', 'half', 8, 8, 12.6) },
+    { ...newTable('t_e', 'Table E', 'round', 8, 14.4, 12.2) },
   ]
   const decor: Decor[] = [
     { id: 'd_stage', kind: 'stage', name: 'Stage', x: 2.6, y: 1.8, w: 3.6, h: 1.8, rot: 0 },
     { id: 'd_dance', kind: 'dancefloor', name: 'Dance floor', x: 15.2, y: 3.4, w: 4.4, h: 3, rot: 0 },
     { id: 'd_bar', kind: 'bar', name: 'Bar', x: 18.2, y: 13.1, w: 3, h: 0.8, rot: 0 },
+    { id: 'd_win1', kind: 'window', name: 'Window', x: 7, y: 0.1, w: 2.4, h: 0.2, rot: 0 },
+    { id: 'd_win2', kind: 'window', name: 'Window', x: 17, y: 0.1, w: 2.4, h: 0.2, rot: 0 },
     { id: 'd_door', kind: 'door', name: 'Entrance', x: 1.4, y: 13.9, w: 1.6, h: 0.3, rot: 0 },
     { id: 'd_plant1', kind: 'plant', name: 'Plant', x: 0.7, y: 6, w: 0.8, h: 0.8, rot: 0 },
     { id: 'd_plant2', kind: 'plant', name: 'Plant', x: 19.3, y: 6, w: 0.8, h: 0.8, rot: 0 },
@@ -95,11 +106,10 @@ export function makeDemo(): Doc {
     ...['Mickey Mouse', 'Minnie Mouse', 'Albus Dumbledore', 'Yoda', 'Gandalf', 'Galadriel']
       .filter((n) => guests.some((x) => x.name === n))
       .map((n, i) => ({ id: 'r' + i, who: { t: 'guest' as const, id: g(n) }, where: { t: 'table' as const, id: 't_head' }, exclusive: true })),
-    { id: 'rk', who: { t: 'label', labelId: 'l_child', op: 'eq', value: 'Yes' }, where: { t: 'table', id: 't_kids' }, exclusive: true },
   ]
   return {
     guests,
-    groups: FRANCHISES.map(({ id, name, color }) => ({ id, name, color })),
+    groups: FRANCHISES.map(({ id, name, color }) => ({ id, name, color, intra: 'know' as const })),
     labels,
     exceptions,
     rules: [
@@ -108,9 +118,11 @@ export function makeDemo(): Doc {
     reservations,
     tables,
     decor,
+    removedSeats: [],
     room: { w: 20, h: 14, floor: 'planks', tableStyle: 'linen', chairStyle: 'chiavari', centerpieces: true, placeSettings: true, nameStyle: 'full' },
-    settings: { target: 0.5, earshot: 2.0, coupleLink: 'close', steps: 200000, t0: 0.3, t1: 0.004, seed: 1, refine: false },
-    seating: {},
-    pins: {},
+    settings: { target: 0.5, earshot: 2.0, coupleLink: 'close', batch: 6, kids: { enabled: true, maxAge: 8, with: 'either' } },
+    arrangements: [],
+    currentId: null,
+    cap: 52,
   }
 }

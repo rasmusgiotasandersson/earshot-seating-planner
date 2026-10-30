@@ -4,6 +4,8 @@ export interface Group {
   id: Id
   name: string
   color: string
+  /** How the people inside the group relate by default. */
+  intra: 'know' | 'strangers'
 }
 
 export type LabelKind = 'category' | 'number'
@@ -13,6 +15,11 @@ export interface LabelDef {
   kind: LabelKind
 }
 
+export interface ParentLink {
+  id: Id
+  role: 'mother' | 'father' | 'parent'
+}
+
 export interface Guest {
   id: Id
   name: string
@@ -20,13 +27,16 @@ export interface Guest {
   /** label id -> category text or number */
   labels: Record<Id, string | number>
   partnerId: Id | null
+  parents?: ParentLink[]
+  /** Per-child override of the family seating rule. */
+  family?: { seat: 'auto' | 'always' | 'never'; with: 'default' | 'either' | 'mother' | 'father' }
   /** Overrides the share of neighbours this guest should know (0..1). */
   target?: number | null
 }
 
 export type Ref = { t: 'guest'; id: Id } | { t: 'group'; id: Id }
 
-/** Pair that breaks the default (same group knows, different groups do not). */
+/** Pair that breaks the default relation. */
 export interface Exception {
   id: Id
   a: Ref
@@ -46,12 +56,12 @@ export interface LabelRule {
 export type Who =
   | { t: 'guest'; id: Id }
   | { t: 'group'; id: Id }
-  | { t: 'label'; labelId: Id; op: 'eq' | 'lt' | 'gt'; value: string | number }
+  | { t: 'label'; labelId: Id; value: string }
+  | { t: 'range'; labelId: Id; lo: number | null; hi: number | null }
 
 export interface Reservation {
   id: Id
   who: Who
-  /** table id or seat id */
   where: { t: 'table'; id: Id } | { t: 'seat'; id: Id }
   /** Nobody else may sit at that table. */
   exclusive: boolean
@@ -67,17 +77,17 @@ export interface Table {
   y: number
   /** degrees */
   rot: number
-  /** rect: seats along each long side; round/half: seats around the circumference */
-  n: number
-  /** rect: seats at each short end */
-  m: number
+  /** rect: length; round/half: diameter (metres) */
+  w: number
+  /** rect: width; round/half: same as w */
+  h: number
+  /** rect only: which sides get chairs */
   top: boolean
   bottom: boolean
-  /** Share of neighbours people at this table should know, overriding the global target. */
-  target?: number | null
+  ends: boolean
 }
 
-export type DecorKind = 'stage' | 'dancefloor' | 'bar' | 'buffet' | 'door' | 'pillar' | 'plant' | 'rug' | 'piano'
+export type DecorKind = 'stage' | 'dancefloor' | 'bar' | 'buffet' | 'door' | 'window' | 'pillar' | 'plant' | 'rug' | 'piano'
 export interface Decor {
   id: Id
   kind: DecorKind
@@ -101,8 +111,7 @@ export interface Room {
   chairStyle: ChairStyle
   centerpieces: boolean
   placeSettings: boolean
-  /** Names drawn on the plan: first names only, or full names. */
-  nameStyle?: 'first' | 'full'
+  nameStyle: 'first' | 'full'
 }
 
 export interface Settings {
@@ -110,17 +119,41 @@ export interface Settings {
   target: number
   /** Earshot radius in metres. */
   earshot: number
-  /** Couples may sit next to, across or diagonal from each other, or only side by side. */
   coupleLink: 'close' | 'side'
-  steps: number
-  t0: number
-  t1: number
-  seed: number
-  /** Start from the current arrangement instead of a random one. */
-  refine: boolean
+  /** Arrangements made per click on Generate. */
+  batch: number
+  kids: {
+    enabled: boolean
+    /** Children younger than this sit next to a parent. */
+    maxAge: number
+    with: 'either' | 'mother' | 'father'
+  }
+}
+
+export interface PlanSnapshot {
+  tables: Table[]
+  decor: Decor[]
+  removedSeats: Id[]
+  w: number
+  h: number
+}
+
+export interface Arrangement {
+  id: Id
+  /** guest id -> seat id */
+  seating: Record<Id, Id>
+  energy: number
+  /** 0..100, higher is better */
+  score: number
+  at: number
+  /** Which set of chairs this arrangement was made for. */
+  topo: string
+  plan: PlanSnapshot
 }
 
 export interface Doc {
+  /** Optional cap on the number of guests. */
+  cap: number | null
   guests: Guest[]
   groups: Group[]
   labels: LabelDef[]
@@ -129,12 +162,22 @@ export interface Doc {
   reservations: Reservation[]
   tables: Table[]
   decor: Decor[]
+  /** Chairs taken out of the plan by hand. */
+  removedSeats: Id[]
   room: Room
   settings: Settings
-  /** guest id -> seat id (current arrangement) */
-  seating: Record<Id, Id>
-  /** guest id -> seat id that the optimiser must keep */
-  pins: Record<Id, Id>
+  arrangements: Arrangement[]
+  currentId: Id | null
+}
+
+export type Step = 'event' | 'guests' | 'floor' | 'rules' | 'seating'
+
+export interface EventMeta {
+  id: Id
+  title: string
+  example?: boolean
+  updated: number
+  step: Step
 }
 
 export interface Seat {
@@ -160,6 +203,9 @@ export interface Layout {
   /** seat index pairs within earshot with weights */
   near: [number, number, number][]
   links: [number, number][]
-  /** chair slots that no longer fit, drawn as faint ghosts */
+  /** chairs that no longer fit, drawn as faint ghosts */
   removed: { x: number; y: number; tableId: Id }[]
+  /** chairs removed by hand, drawn as faint ghosts that can be restored */
+  spare: Seat[]
+  topo: string
 }

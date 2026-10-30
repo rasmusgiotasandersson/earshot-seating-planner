@@ -3,9 +3,29 @@ import type { Doc, Id, Layout } from './types'
 
 export interface Compiled {
   json: string
-  /** seat index per guest from the current seating, -1 if unseated */
-  start: number[]
   error?: string
+}
+
+/** Children who must sit next to a parent, with the parents who qualify. */
+export function familyRequirements(doc: Doc): Map<Id, Id[]> {
+  const out = new Map<Id, Id[]>()
+  const ageLabel = doc.labels.find((l) => l.kind === 'number' && l.name.toLowerCase() === 'age')
+  const k = doc.settings.kids
+  for (const g of doc.guests) {
+    const parents = (g.parents ?? []).filter((p) => doc.guests.some((x) => x.id === p.id))
+    if (!parents.length || g.partnerId) continue
+    const mode = g.family?.seat ?? 'auto'
+    let applies = mode === 'always'
+    if (mode === 'auto' && k.enabled && ageLabel) {
+      const age = Number(g.labels[ageLabel.id])
+      applies = g.labels[ageLabel.id] !== undefined && g.labels[ageLabel.id] !== '' && age < k.maxAge
+    }
+    if (!applies) continue
+    const wanted = g.family?.with && g.family.with !== 'default' ? g.family.with : k.with
+    const pick = wanted === 'either' ? parents : parents.filter((p) => p.role === wanted)
+    out.set(g.id, (pick.length ? pick : parents).map((p) => p.id))
+  }
+  return out
 }
 
 /** Resolve groups, exceptions, labels and geometry into the plain graphs the engine optimises over. */
@@ -13,11 +33,7 @@ export function compile(doc: Doc, layout: Layout): Compiled {
   const guests = doc.guests
   const n = guests.length
   const S = layout.seats.length
-  const start = guests.map((g) => {
-    const s = doc.seating[g.id]
-    return s !== undefined && layout.seatIndex.has(s) ? layout.seatIndex.get(s)! : -1
-  })
-  if (S < n) return { json: '', start, error: `${n} guests but only ${S} seats. Add seats in the Room tab.` }
+  if (S < n) return { json: '', error: `${n} guests but only ${S} seats. Add seats in the Room tab.` }
 
   const k = resolveKnows(doc)
   const knows = k.map((row, i) => row.flatMap((v, j) => (v && j > i ? [j] : [])))
@@ -62,13 +78,9 @@ export function compile(doc: Doc, layout: Layout): Compiled {
       if (!on.has(i)) allowed[i] = (allowed[i] ?? Array.from({ length: S }, (_, k) => k)).filter((x) => !set.includes(x))
     })
   }
-  for (const [gid, sid] of Object.entries(doc.pins)) {
-    const i = idx.get(gid)
-    const s = layout.seatIndex.get(sid)
-    if (i !== undefined && s !== undefined) allowed[i] = [s]
-  }
 
-  const seat_target = layout.seats.map((s) => doc.tables.find((t) => t.id === s.tableId)?.target ?? null)
+  const requirements = [...familyRequirements(doc)].map(([child, parents]) => ({ child: idx.get(child)!, parents: parents.map((p) => idx.get(p)!) }))
+  const seat_target = layout.seats.map(() => null)
   const person_target = guests.map((g) => g.target ?? null)
 
   const rules = doc.rules.flatMap((r) => {
@@ -102,8 +114,9 @@ export function compile(doc: Doc, layout: Layout): Compiled {
     seat_target,
     person_target,
     rules,
+    requirements,
   }
-  return { json: JSON.stringify(problem), start }
+  return { json: JSON.stringify(problem) }
 }
 
 function numeric(v: string | number | undefined): number | null {

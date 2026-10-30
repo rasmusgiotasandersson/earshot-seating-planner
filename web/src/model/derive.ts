@@ -1,15 +1,16 @@
 import { useMemo } from 'react'
+import { familyRequirements } from './compile'
 import { computeLayout } from './geometry'
 import { resolveKnows } from './knows'
-import { useStore } from './store'
-import type { Doc, Id, Layout } from './types'
+import { useStep, useStore } from './store'
+import type { Arrangement, Decor, Doc, Id, Layout, Table } from './types'
 
 export function useLayout(): Layout {
-  const { tables, decor, room, settings } = useStore((s) => s.doc)
+  const { tables, decor, room, settings, removedSeats } = useStore((s) => s.doc)
   return useMemo(
-    () => computeLayout({ tables, decor, room, settings } as Doc),
+    () => computeLayout({ tables, decor, removedSeats, room, settings }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tables, decor, room.w, room.h, settings.earshot, settings.coupleLink],
+    [tables, decor, removedSeats, room.w, room.h, settings.earshot, settings.coupleLink],
   )
 }
 
@@ -23,20 +24,68 @@ export interface Seating {
   guestSeat: Map<Id, Id>
 }
 
-/** The current arrangement restricted to seats that still exist. */
-export function useSeating(layout: Layout): Seating {
-  const seating = useStore((s) => s.doc.seating)
-  return useMemo(() => {
-    const seatGuest = new Map<Id, Id>()
-    const guestSeat = new Map<Id, Id>()
-    for (const [g, s] of Object.entries(seating)) {
-      if (layout.seatById.has(s) && !seatGuest.has(s)) {
-        seatGuest.set(s, g)
-        guestSeat.set(g, s)
-      }
+function toSeating(layout: Layout, seating: Record<Id, Id>): Seating {
+  const seatGuest = new Map<Id, Id>()
+  const guestSeat = new Map<Id, Id>()
+  for (const [g, s] of Object.entries(seating)) {
+    if (layout.seatById.has(s) && !seatGuest.has(s)) {
+      seatGuest.set(s, g)
+      guestSeat.set(g, s)
     }
-    return { seatGuest, guestSeat }
-  }, [seating, layout])
+  }
+  return { seatGuest, guestSeat }
+}
+
+export interface View {
+  layout: Layout
+  tables: Table[]
+  decor: Decor[]
+  w: number
+  h: number
+  seating: Seating
+  arrangement: Arrangement | null
+  /** The viewed arrangement was made for a different set of chairs than the plan now has. */
+  mismatch: boolean
+  /** Guests added or removed since the arrangement was made. */
+  stale: boolean
+}
+
+/** What the plan canvas shows: the floor plan, or on the seating step the arrangement being looked at. */
+export function useView(): View {
+  const doc = useStore((s) => s.doc)
+  const step = useStep()
+  const viewId = useStore((s) => s.viewId)
+  const draft = useStore((s) => s.draft)
+  const layout = useLayout()
+  const seatingStep = step === 'seating'
+  const arrangement =
+    (seatingStep &&
+      (doc.arrangements.find((a) => a.id === viewId) ??
+        doc.arrangements.find((a) => a.id === doc.currentId) ??
+        [...doc.arrangements].sort((a, b) => b.score - a.score)[0])) ||
+    null
+  const mismatch = !!arrangement && arrangement.topo !== layout.topo
+  const snap = mismatch ? arrangement!.plan : null
+  const snapLayout = useMemo(
+    () => (snap ? computeLayout({ tables: snap.tables, decor: snap.decor, removedSeats: snap.removedSeats, room: { w: snap.w, h: snap.h }, settings: doc.settings }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [snap, doc.settings.earshot, doc.settings.coupleLink],
+  )
+  const useL = snapLayout ?? layout
+  const seatingMap = seatingStep ? draft?.seating ?? arrangement?.seating ?? {} : {}
+  const seating = useMemo(() => toSeating(useL, seatingMap), [useL, seatingMap])
+  const stale = !!arrangement && doc.guests.some((g) => !arrangement.seating[g.id])
+  return {
+    layout: useL,
+    tables: snap?.tables ?? doc.tables,
+    decor: snap?.decor ?? doc.decor,
+    w: snap?.w ?? doc.room.w,
+    h: snap?.h ?? doc.room.h,
+    seating,
+    arrangement,
+    mismatch,
+    stale,
+  }
 }
 
 export interface Stats {
@@ -46,9 +95,10 @@ export interface Stats {
   meanFraction: number
   meanDeviation: number
   seated: number
-  unseated: number
   couplesTotal: number
   couplesTogether: number
+  familiesTotal: number
+  familiesTogether: number
 }
 
 export function computeStats(doc: Doc, layout: Layout, seating: Seating, knows: boolean[][]): Stats {
@@ -71,8 +121,7 @@ export function computeStats(doc: Doc, layout: Layout, seating: Seating, knows: 
     const g = guestAt[i]
     if (!g) return
     const guest = doc.guests[gi.get(g)!]
-    const table = doc.tables.find((t) => t.id === s.tableId)
-    const t = guest.target ?? table?.target ?? doc.settings.target
+    const t = guest.target ?? doc.settings.target
     target.set(s.id, t)
     if (total[i] > 0) {
       const f = known[i] / total[i]
@@ -81,22 +130,27 @@ export function computeStats(doc: Doc, layout: Layout, seating: Seating, knows: 
     }
   })
   const linked = new Set(layout.links.map(([a, b]) => `${a}-${b}`))
+  const together = (x: Id, y: Id) => {
+    const a = layout.seatIndex.get(seating.guestSeat.get(x) ?? '')
+    const b = layout.seatIndex.get(seating.guestSeat.get(y) ?? '')
+    return a !== undefined && b !== undefined && linked.has(`${Math.min(a, b)}-${Math.max(a, b)}`)
+  }
   let couplesTotal = 0, couplesTogether = 0
   for (const g of doc.guests) {
     if (!g.partnerId || g.id > g.partnerId) continue
     couplesTotal++
-    const a = layout.seatIndex.get(seating.guestSeat.get(g.id) ?? '')
-    const b = layout.seatIndex.get(seating.guestSeat.get(g.partnerId) ?? '')
-    if (a !== undefined && b !== undefined && (linked.has(`${Math.min(a, b)}-${Math.max(a, b)}`))) couplesTogether++
+    if (together(g.id, g.partnerId)) couplesTogether++
   }
-  const seated = seating.guestSeat.size
+  const fam = familyRequirements(doc)
+  let familiesTogether = 0
+  for (const [child, parents] of fam) if (parents.some((p) => together(child, p))) familiesTogether++
   return {
     fraction, target,
     meanFraction: cnt ? frac / cnt : 0,
     meanDeviation: cnt ? dev / cnt : 0,
-    seated,
-    unseated: doc.guests.length - seated,
+    seated: seating.guestSeat.size,
     couplesTotal, couplesTogether,
+    familiesTotal: fam.size, familiesTogether,
   }
 }
 

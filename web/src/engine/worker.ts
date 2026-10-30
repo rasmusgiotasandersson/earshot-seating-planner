@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import init, { Optimizer } from '../engine-pkg/seating_engine.js'
+import init, { Optimizer, evaluate } from '../engine-pkg/seating_engine.js'
 
 export interface OptimizeJob {
   type: 'optimize'
@@ -11,8 +11,9 @@ export interface OptimizeJob {
   t0: number
   t1: number
 }
-export type ToWorker = OptimizeJob | { type: 'stop' }
+export type ToWorker = OptimizeJob | { type: 'stop' } | { type: 'evaluate'; id: number; problem: string; assignment: number[] }
 export type FromWorker =
+  | { type: 'evaluated'; id: number; report: string }
   | { type: 'progress'; id: number; report: string; progress: number; temperature: number; energy: number; best: number; acceptance: number; done: boolean }
   | { type: 'error'; id: number; message: string }
 
@@ -26,6 +27,14 @@ self.onmessage = async (ev: MessageEvent<ToWorker>) => {
   await ready
   if (msg.type === 'stop') {
     if (current) current.cancelled = true
+    return
+  }
+  if (msg.type === 'evaluate') {
+    try {
+      post({ type: 'evaluated', id: msg.id, report: evaluate(msg.problem, Int32Array.from(msg.assignment)) })
+    } catch (e) {
+      post({ type: 'error', id: msg.id, message: String(e) })
+    }
     return
   }
   if (current) current.cancelled = true

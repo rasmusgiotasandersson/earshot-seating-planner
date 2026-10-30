@@ -79,7 +79,7 @@ function Shape({ t, inset = 0, ...rest }: { t: Table; inset?: number } & React.S
 
 const BASE: Record<TableStyle, string> = { linen: 'url(#tbl-linen)', wood: 'url(#tbl-wood)', dark: 'url(#tbl-dark)', marble: 'url(#tbl-marble)' }
 
-export function TableBody({ t, room, selected }: { t: Table; room: Room; selected: boolean }) {
+export function TableBody({ t, room, selected, reserved }: { t: Table; room: Room; selected: boolean; reserved?: boolean }) {
   const style = room.tableStyle
   const d = tableDims(t)
   return (
@@ -92,6 +92,7 @@ export function TableBody({ t, room, selected }: { t: Table; room: Room; selecte
       {style === 'linen' && <Shape t={t} inset={0.07} fill="none" stroke="#d8cfbb" strokeWidth={0.012} />}
       {style === 'dark' && <Shape t={t} inset={0.04} fill="none" stroke="#ffffff22" strokeWidth={0.01} />}
       <Shape t={t} fill="url(#gloss)" />
+      {reserved && <Shape t={t} fill="#e0a52622" stroke="#e0a526" strokeWidth={0.05} strokeDasharray="0.1 0.07" />}
       {selected && <Shape t={t} fill="none" stroke="#5b8def" strokeWidth={0.05} strokeDasharray="0.12 0.08" />}
       {room.centerpieces && <Centerpiece t={t} d={d} />}
     </g>
@@ -130,10 +131,10 @@ export function PlaceSetting({ x, y, angle }: { x: number; y: number; angle: num
   )
 }
 
-export function Chair({ style, x, y, angle, ghost, tint }: { style: ChairStyle; x: number; y: number; angle: number; ghost?: boolean; tint?: string }) {
+export function Chair({ style, x, y, angle, ghost, tint, small }: { style: ChairStyle; x: number; y: number; angle: number; ghost?: boolean; tint?: string; small?: boolean }) {
   const deg = (angle * 180) / Math.PI + 90
   return (
-    <g transform={`translate(${x} ${y}) rotate(${deg})`} opacity={ghost ? 0.18 : 1} filter={ghost ? undefined : 'url(#chair-shadow)'}>
+    <g transform={`translate(${x} ${y}) rotate(${deg}) scale(${small ? 0.72 : 1})`} opacity={ghost ? 0.22 : 1} filter={ghost ? undefined : 'url(#chair-shadow)'}>
       {style === 'wood' && (
         <>
           <rect x={-0.2} y={-0.19} width={0.4} height={0.4} rx={0.05} fill="#c9a06a" stroke="#7a5430" strokeWidth={0.012} />
@@ -212,6 +213,12 @@ export function DecorShape({ c, selected }: { c: Decor; selected: boolean }) {
           <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} fill="#e9d9b6" stroke="#6b5430" strokeWidth={0.02} />
           <path d={`M${-c.w / 2} ${c.h / 2}A${c.w} ${c.w} 0 0 1 0 ${-c.w + c.h / 2}`} fill="none" stroke="#6b5430" strokeWidth={0.015} strokeDasharray="0.06 0.05" />
           <text y={-0.35} textAnchor="middle" fontSize={0.22} fill="#fff" stroke="#00000088" strokeWidth={0.03} paintOrder="stroke" fontWeight={600}>{c.name}</text>
+        </g>
+      )}
+      {c.kind === 'window' && (
+        <g>
+          <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} fill="#bfe3f5" stroke="#f4f1e8" strokeWidth={0.06} />
+          <path d={`M0 ${-c.h / 2}V${c.h / 2}`} stroke="#f4f1e8" strokeWidth={0.04} />
         </g>
       )}
       {c.kind === 'pillar' && <circle r={c.w / 2} fill="#d6d3cc" stroke="#8d8a82" strokeWidth={0.03} filter="url(#table-shadow)" />}

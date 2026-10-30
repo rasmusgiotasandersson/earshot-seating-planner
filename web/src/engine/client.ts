@@ -9,6 +9,8 @@ export interface Report {
   mean_fraction: number
   couples_together: number
   couples_total: number
+  family_met: number
+  family_total: number
   assignment: number[]
 }
 
@@ -52,4 +54,17 @@ export function optimize(
   })
   w.postMessage({ type: 'optimize', id, ...job })
   return { stop: () => w.postMessage({ type: 'stop' }) }
+}
+
+export function evaluate(problem: string, assignment: number[]): Promise<Report> {
+  const id = nextId++
+  const w = get()
+  return new Promise((resolve, reject) => {
+    listeners.set(id, (m) => {
+      listeners.delete(id)
+      if (m.type === 'evaluated') resolve(JSON.parse(m.report))
+      else if (m.type === 'error') reject(new Error(m.message))
+    })
+    w.postMessage({ type: 'evaluate', id, problem, assignment })
+  })
 }

@@ -8,12 +8,12 @@ export function matchWho(g: Guest, who: Who): boolean {
       return g.groupId === who.id
     case 'label': {
       const v = g.labels[who.labelId]
-      if (v === undefined || v === '') return false
-      if (who.op === 'eq') return String(v) === String(who.value)
-      const a = Number(v)
-      const b = Number(who.value)
-      if (Number.isNaN(a) || Number.isNaN(b)) return false
-      return who.op === 'lt' ? a < b : a > b
+      return v !== undefined && v !== '' && String(v) === String(who.value)
+    }
+    case 'range': {
+      const v = Number(g.labels[who.labelId])
+      if (g.labels[who.labelId] === undefined || g.labels[who.labelId] === '' || Number.isNaN(v)) return false
+      return (who.lo === null || v >= who.lo) && (who.hi === null || v <= who.hi)
     }
   }
 }
@@ -31,8 +31,10 @@ export function resolveKnows(doc: Doc): boolean[][] {
   const gs = doc.guests
   const n = gs.length
   const k: boolean[][] = Array.from({ length: n }, () => new Array(n).fill(false))
+  const strangers = new Set(doc.groups.filter((g) => g.intra === 'strangers').map((g) => g.id))
   for (let i = 0; i < n; i++)
-    for (let j = 0; j < n; j++) k[i][j] = i !== j && gs[i].groupId !== null && gs[i].groupId === gs[j].groupId
+    for (let j = 0; j < n; j++)
+      k[i][j] = i !== j && gs[i].groupId !== null && gs[i].groupId === gs[j].groupId && !strangers.has(gs[i].groupId!)
   const spec = (e: { a: Ref; b: Ref }) => (e.a.t === 'guest' ? 1 : 0) + (e.b.t === 'guest' ? 1 : 0)
   const ordered = doc.exceptions.map((e, i) => ({ e, i })).sort((x, y) => spec(x.e) - spec(y.e) || x.i - y.i)
   for (const { e } of ordered) {
@@ -51,5 +53,11 @@ export function resolveKnows(doc: Doc): boolean[][] {
     const j = idx.get(g.partnerId)
     if (j !== undefined) k[i][j] = k[j][i] = true
   }
+  for (const g of gs)
+    for (const p of g.parents ?? []) {
+      const i = idx.get(g.id)!
+      const j = idx.get(p.id)
+      if (j !== undefined) k[i][j] = k[j][i] = true
+    }
   return k
 }

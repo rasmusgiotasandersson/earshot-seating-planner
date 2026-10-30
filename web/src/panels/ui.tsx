@@ -39,6 +39,20 @@ export function Num({ value, onChange, min, max, step = 1 }: { value: number; on
   )
 }
 
+export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className="overlay" onPointerDown={onClose}>
+      <div className={'dialog' + (wide ? ' wide' : '')} onPointerDown={(e) => e.stopPropagation()}>
+        <header>
+          <h2>{title}</h2>
+          <button className="icon" onClick={onClose} aria-label="Close">✕</button>
+        </header>
+        {children}
+      </div>
+    </div>
+  )
+}
+
 export const PALETTE = ['#e0a526', '#b3262f', '#2b6fd6', '#2f8f5b', '#8e5bd6', '#e4742f', '#13a3a8', '#d6508e', '#6b7280', '#7a9a1f']
 
 export const refValue = (r: Ref) => (r.t === 'guest' ? 'p:' : 'g:') + r.id
@@ -52,7 +66,7 @@ export function RefSelect({ doc, value, onChange }: { doc: Doc; value: Ref; onCh
           <option key={g.id} value={'g:' + g.id}>{g.name}</option>
         ))}
       </optgroup>
-      <optgroup label="Guests">
+      <optgroup label="People">
         {doc.guests.map((g) => (
           <option key={g.id} value={'p:' + g.id}>{g.name}</option>
         ))}
@@ -64,9 +78,11 @@ export function RefSelect({ doc, value, onChange }: { doc: Doc; value: Ref; onCh
 /** Remove every trace of a guest from the document. */
 export function removeGuest(d: Doc, id: Id) {
   d.guests = d.guests.filter((g) => g.id !== id)
-  for (const g of d.guests) if (g.partnerId === id) g.partnerId = null
-  delete d.seating[id]
-  delete d.pins[id]
+  for (const g of d.guests) {
+    if (g.partnerId === id) g.partnerId = null
+    if (g.parents) g.parents = g.parents.filter((p) => p.id !== id)
+  }
+  for (const a of d.arrangements) delete a.seating[id]
   d.exceptions = d.exceptions.filter((e) => !(e.a.t === 'guest' && e.a.id === id) && !(e.b.t === 'guest' && e.b.id === id))
   d.reservations = d.reservations.filter((r) => !(r.who.t === 'guest' && r.who.id === id))
 }
