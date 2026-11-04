@@ -85,22 +85,23 @@ export function makeDemo(): Doc {
     id, name, kind: 'rect', x, y, rot, w, h, top: true, bottom: true, ends: false, ...sides,
   })
   const tables: Table[] = [
-    rect('t_head', 'Honorary table', 10, 2.1, 0, 3.9, 0.9, { top: false }),
-    { ...newTable('t_a', 'Table A', 'round', 10, 4.6, 7.2) },
-    { ...newTable('t_b', 'Table B', 'round', 10, 10, 7.4) },
-    rect('t_c', 'Long table', 16.2, 8, 90, 3.25, 0.9, {}),
-    { ...newTable('t_d', 'Half moon', 'half', 6, 8, 12.6) },
-    { ...newTable('t_e', 'Table E', 'round', 6, 14.4, 12.2) },
+    rect('t_head', 'Honorary table', 10, 2.2, 0, 3.9, 0.9, { top: false }),
+    { ...newTable('t_a', 'Table A', 'round', 7, 4.5, 4.8) },
+    { ...newTable('t_b', 'Table B', 'round', 7, 4.5, 8.4) },
+    { ...newTable('t_c', 'Table C', 'round', 7, 4.5, 12.0) },
+    { ...newTable('t_d', 'Table D', 'round', 7, 15.5, 4.8) },
+    { ...newTable('t_e', 'Table E', 'round', 7, 15.5, 8.4) },
+    { ...newTable('t_f', 'Table F', 'round', 7, 15.5, 12.0) },
   ]
   const decor: Decor[] = [
-    { id: 'd_stage', kind: 'stage', name: 'Stage', x: 2.6, y: 1.8, w: 3.6, h: 1.8, rot: 0 },
-    { id: 'd_dance', kind: 'dancefloor', name: 'Dance floor', x: 15.2, y: 3.4, w: 4.4, h: 3, rot: 0 },
-    { id: 'd_bar', kind: 'bar', name: 'Bar', x: 18.2, y: 13.1, w: 3, h: 0.8, rot: 0 },
-    { id: 'd_win1', kind: 'window', name: 'Window', x: 7, y: 0.1, w: 2.4, h: 0.2, rot: 0 },
-    { id: 'd_win2', kind: 'window', name: 'Window', x: 17, y: 0.1, w: 2.4, h: 0.2, rot: 0 },
-    { id: 'd_door', kind: 'door', name: 'Entrance', x: 1.4, y: 13.9, w: 1.6, h: 0.3, rot: 0 },
-    { id: 'd_plant1', kind: 'plant', name: 'Plant', x: 0.7, y: 6, w: 0.8, h: 0.8, rot: 0 },
-    { id: 'd_plant2', kind: 'plant', name: 'Plant', x: 19.3, y: 6, w: 0.8, h: 0.8, rot: 0 },
+    { id: 'd_stage', kind: 'stage', name: 'Stage', x: 2.5, y: 1.6, w: 3.6, h: 1.8, rot: 0 },
+    { id: 'd_dance', kind: 'dancefloor', name: 'Dance floor', x: 10, y: 6.8, w: 5.4, h: 4.0, rot: 0 },
+    { id: 'd_bar', kind: 'bar', name: 'Bar', x: 18.2, y: 12.8, w: 2.8, h: 0.8, rot: 0 },
+    { id: 'd_win1', kind: 'window', name: 'Window', x: 5.5, y: 0.1, w: 2.4, h: 0.2, rot: 0 },
+    { id: 'd_win2', kind: 'window', name: 'Window', x: 14.5, y: 0.1, w: 2.4, h: 0.2, rot: 0 },
+    { id: 'd_door', kind: 'door', name: 'Entrance', x: 10, y: 13.9, w: 1.8, h: 0.3, rot: 0 },
+    { id: 'd_plant1', kind: 'plant', name: 'Plant', x: 0.8, y: 1.2, w: 0.8, h: 0.8, rot: 0 },
+    { id: 'd_plant2', kind: 'plant', name: 'Plant', x: 19.2, y: 1.2, w: 0.8, h: 0.8, rot: 0 },
   ]
   const reservations: Reservation[] = [
     ...['Mickey Mouse', 'Minnie Mouse', 'Albus Dumbledore', 'Yoda', 'Gandalf', 'Galadriel']
