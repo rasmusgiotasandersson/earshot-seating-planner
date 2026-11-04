@@ -81,33 +81,20 @@ export function makeDemo(): Doc {
     { id: 'e7', a: { t: 'guest', id: g('Han Solo') }, b: { t: 'guest', id: g('Emperor Palpatine') }, knows: false },
     { id: 'e8', a: { t: 'guest', id: g('Gollum') }, b: { t: 'guest', id: g('Legolas') }, knows: false },
   ]
-  const rect = (id: string, name: string, x: number, y: number, rot: number, w: number, h: number, sides: Partial<Table>): Table => ({
-    id, name, kind: 'rect', x, y, rot, w, h, top: true, bottom: true, ends: false, ...sides,
-  })
   const tables: Table[] = [
-    rect('t_head', 'Honorary table', 10, 2.2, 0, 3.9, 0.9, { top: false }),
-    { ...newTable('t_a', 'Table A', 'round', 7, 4.5, 4.8) },
-    { ...newTable('t_b', 'Table B', 'round', 7, 4.5, 8.4) },
-    { ...newTable('t_c', 'Table C', 'round', 7, 4.5, 12.0) },
-    { ...newTable('t_d', 'Table D', 'round', 7, 15.5, 4.8) },
-    { ...newTable('t_e', 'Table E', 'round', 7, 15.5, 8.4) },
-    { ...newTable('t_f', 'Table F', 'round', 7, 15.5, 12.0) },
+    newTable('t_1', 'Table 1', 'round', 8, 4.5, 4.5),
+    newTable('t_2', 'Table 2', 'round', 8, 10.0, 4.5),
+    newTable('t_3', 'Table 3', 'round', 8, 15.5, 4.5),
+    newTable('t_4', 'Table 4', 'round', 8, 4.5, 9.5),
+    newTable('t_5', 'Table 5', 'round', 8, 10.0, 9.5),
+    newTable('t_6', 'Table 6', 'round', 8, 15.5, 9.5),
   ]
   const decor: Decor[] = [
-    { id: 'd_stage', kind: 'stage', name: 'Stage', x: 2.5, y: 1.6, w: 3.6, h: 1.8, rot: 0 },
-    { id: 'd_dance', kind: 'dancefloor', name: 'Dance floor', x: 10, y: 6.8, w: 5.4, h: 4.0, rot: 0 },
-    { id: 'd_bar', kind: 'bar', name: 'Bar', x: 18.2, y: 12.8, w: 2.8, h: 0.8, rot: 0 },
-    { id: 'd_win1', kind: 'window', name: 'Window', x: 5.5, y: 0.1, w: 2.4, h: 0.2, rot: 0 },
-    { id: 'd_win2', kind: 'window', name: 'Window', x: 14.5, y: 0.1, w: 2.4, h: 0.2, rot: 0 },
+    { id: 'd_win1', kind: 'window', name: 'Window', x: 6, y: 0.1, w: 2.8, h: 0.2, rot: 0 },
+    { id: 'd_win2', kind: 'window', name: 'Window', x: 14, y: 0.1, w: 2.8, h: 0.2, rot: 0 },
     { id: 'd_door', kind: 'door', name: 'Entrance', x: 10, y: 13.9, w: 1.8, h: 0.3, rot: 0 },
-    { id: 'd_plant1', kind: 'plant', name: 'Plant', x: 0.8, y: 1.2, w: 0.8, h: 0.8, rot: 0 },
-    { id: 'd_plant2', kind: 'plant', name: 'Plant', x: 19.2, y: 1.2, w: 0.8, h: 0.8, rot: 0 },
   ]
-  const reservations: Reservation[] = [
-    ...['Mickey Mouse', 'Minnie Mouse', 'Albus Dumbledore', 'Yoda', 'Gandalf', 'Galadriel']
-      .filter((n) => guests.some((x) => x.name === n))
-      .map((n, i) => ({ id: 'r' + i, who: { t: 'guest' as const, id: g(n) }, where: { t: 'table' as const, id: 't_head' }, exclusive: true })),
-  ]
+  const reservations: Reservation[] = []
   return {
     guests,
     groups: FRANCHISES.map(({ id, name, color }) => ({ id, name, color, intra: 'know' as const })),

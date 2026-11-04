@@ -115,15 +115,19 @@ describe('compile', () => {
 
   it('exclusive reservations keep everybody else away and let all reserved guests in', () => {
     const d = makeDemo()
+    d.reservations = [
+      { id: 'r1', who: { t: 'guest', id: d.guests[idx(d, 'Mickey Mouse')].id }, where: { t: 'table', id: d.tables[0].id }, exclusive: true },
+      { id: 'r2', who: { t: 'guest', id: d.guests[idx(d, 'Minnie Mouse')].id }, where: { t: 'table', id: d.tables[0].id }, exclusive: true },
+    ]
     const l = computeLayout(d)
     const p = JSON.parse(compile(d, l).json)
-    const head = l.seats.flatMap((s, i) => (s.tableId === 't_head' ? [i] : []))
+    const table0 = l.seats.flatMap((s, i) => (s.tableId === d.tables[0].id ? [i] : []))
     const mickey = idx(d, 'Mickey Mouse')
     const minnie = idx(d, 'Minnie Mouse')
     const luke = idx(d, 'Luke Skywalker')
-    expect(p.allowed[mickey].sort()).toEqual(head.sort())
-    expect(p.allowed[minnie].sort()).toEqual(head.sort())
-    expect(p.allowed[luke].some((s: number) => head.includes(s))).toBe(false)
+    expect(p.allowed[mickey].sort()).toEqual(table0.sort())
+    expect(p.allowed[minnie].sort()).toEqual(table0.sort())
+    expect(p.allowed[luke].some((s: number) => table0.includes(s))).toBe(false)
     expect(p.couples.length).toBe(7)
   })
 })
