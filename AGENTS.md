@@ -5,3 +5,5 @@ Process rules — how to work here — live in the template folder: [.template/A
 ## Project-specific rules
 
 Rules that apply to this project only and add to the template's. Keep process in `.template/`; keep substance in `PROJECT.md` and its documents.
+
+- When shipping a new app version, bump `ARRANGEMENT_VERSION` in `web/src/model/store.ts`; the app clears saved generated arrangements while preserving event plans.
