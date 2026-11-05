@@ -118,6 +118,7 @@ export function TableBody({ t, room, selected, reserved, printFriendly = false }
       {(style === 'blush' || style === 'sage') && <Shape t={t} inset={0.07} fill="none" stroke={style === 'blush' ? '#d4aaa0' : '#a9b8a8'} strokeWidth={0.012} />}
       {(style === 'linen' || style === 'blush' || style === 'sage') && <Shape t={t} fill="url(#linen-weave)" />}
       <Shape t={t} fill="url(#tbl-light)" />
+      <Shape t={t} inset={0.008} fill="none" stroke="#30271f" strokeOpacity={0.78} strokeWidth={0.018} />
       <Shape t={t} inset={0.025} fill="none" stroke="#ffffff" strokeOpacity={0.33} strokeWidth={0.008} />
       <Shape t={t} fill="url(#gloss)" />
       {reserved && <Shape t={t} fill="#e0a52622" stroke="#e0a526" strokeWidth={0.05} strokeDasharray="0.1 0.07" />}
@@ -151,10 +152,11 @@ export function PlaceSetting({ x, y, angle }: { x: number; y: number; angle: num
   return (
     <g transform={`translate(${x} ${y}) rotate(${deg})`} pointerEvents="none">
       <g transform="translate(0 0.43)">
-        <circle r={0.115} fill="#fff" stroke="#b9b2a2" strokeWidth={0.008} />
-        <circle r={0.075} fill="none" stroke="#d9d3c4" strokeWidth={0.006} />
-        <rect x={-0.17} y={-0.07} width={0.014} height={0.14} rx={0.006} fill="#b4b8be" />
-        <rect x={0.156} y={-0.07} width={0.014} height={0.14} rx={0.006} fill="#b4b8be" />
+        <circle r={0.128} fill="#fff" stroke="#342d27" strokeWidth={0.014} />
+        <circle r={0.112} fill="none" stroke="#a69d90" strokeWidth={0.006} />
+        <circle r={0.077} fill="none" stroke="#c6beb2" strokeWidth={0.005} />
+        <path d="M-0.17 -0.075V0.075M-0.19 -0.045V-0.015M-0.19 0.015V0.045" fill="none" stroke="#38322d" strokeWidth={0.012} strokeLinecap="round" />
+        <path d="M0.16 -0.075V0.075Q0.19 0.03 0.16 -0.015" fill="none" stroke="#38322d" strokeWidth={0.012} strokeLinecap="round" />
       </g>
     </g>
   )
@@ -208,7 +210,7 @@ export function Chair({ style, x, y, angle, ghost, tint, small, printFriendly = 
 export function DecorShape({ c, selected }: { c: Decor; selected: boolean }) {
   const sel = selected ? { stroke: '#5b8def', strokeWidth: 0.05, strokeDasharray: '0.12 0.08' } : {}
   const label = (
-    <text y={0.05} textAnchor="middle" fontSize={Math.min(0.3, c.h * 0.4)} fill="#ffffffcc" fontWeight={600} pointerEvents="none" style={{ letterSpacing: '0.05em' }}>
+    <text y={0.05} textAnchor="middle" fontSize={Math.min(0.3, c.h * 0.4)} fill="#fff" stroke="#171411" strokeOpacity={0.9} strokeWidth={0.045} strokeLinejoin="round" paintOrder="stroke" fontWeight={700} pointerEvents="none" style={{ letterSpacing: '0.05em' }}>
       {c.name.toUpperCase()}
     </text>
   )
