@@ -47,6 +47,17 @@ aside { width: 400px; flex: none; overflow-y: auto; background: var(--panel); bo
 .plan svg { display: block; touch-action: none; user-select: none; }
 .plan-tools { position: absolute; right: 14px; top: 14px; display: flex; gap: 4px; }
 .plan-tools button { border: 0; background: var(--panel); padding: 7px 11px; border-radius: 8px; cursor: pointer; box-shadow: var(--shadow); }
+.plan-tools button.on { background: #26241f; color: #fff; }
+.print-friendly { background: #fff !important; }
+.print-friendly .plan-tools button.on { background: #111; color: #fff; }
+@media print {
+  @page { size: landscape; margin: 10mm; }
+  html, body, #root, .app, main, .plan { height: 100% !important; width: 100% !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+  .top, aside, .banner, .plan-tools, .plan-menu, .legend { display: none !important; }
+  main { display: block !important; }
+  .plan { position: static !important; }
+  .plan svg { width: 100% !important; height: 100% !important; filter: none !important; }
+}
 .legend { position: absolute; left: 14px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; background: color-mix(in srgb, var(--panel) 90%, transparent); backdrop-filter: blur(6px); padding: 7px 12px; border-radius: 10px; box-shadow: var(--shadow); font-size: 12px; max-width: calc(100% - 28px); }
 .legend span { display: flex; align-items: center; gap: 5px; }
 .legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }

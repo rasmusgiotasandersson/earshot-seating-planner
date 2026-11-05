@@ -112,9 +112,9 @@ export interface Decor {
   outward?: boolean
 }
 
-export type FloorStyle = 'planks' | 'checker' | 'tiles' | 'carpet' | 'concrete' | 'marble'
-export type TableStyle = 'linen' | 'wood' | 'dark' | 'marble'
-export type ChairStyle = 'wood' | 'banquet' | 'chiavari' | 'stool'
+export type FloorStyle = 'planks' | 'checker' | 'tiles' | 'carpet' | 'concrete' | 'marble' | 'herringbone' | 'terrazzo' | 'sage'
+export type TableStyle = 'linen' | 'wood' | 'dark' | 'marble' | 'walnut' | 'blush' | 'sage'
+export type ChairStyle = 'wood' | 'banquet' | 'chiavari' | 'stool' | 'bentwood' | 'crossback' | 'ghost' | 'wishbone'
 
 export interface Room {
   w: number

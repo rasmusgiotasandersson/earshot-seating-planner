@@ -14,6 +14,12 @@ import { Chair, DecorShape, FurnitureDefs, PlaceSetting, TableBody } from './Fur
 
 interface View { x: number; y: number; k: number }
 
+function printView(w: number, h: number): View {
+  const pad = 1.2
+  const k = Math.min(1120 / (w + 2 * pad), 792 / (h + 2 * pad))
+  return { k, x: (1120 - w * k) / 2, y: (792 - h * k) / 2 }
+}
+
 type Drag =
   | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number }
   | { kind: 'tables'; ids: Id[]; primary: Id; px: number; py: number; start: Map<Id, { x: number; y: number }>; moved: boolean; narrow: Id[] | null }
@@ -60,6 +66,9 @@ export function PlanCanvas() {
   const wrap = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ w: 800, h: 600 })
+  const [printFriendly, setPrintFriendly] = useState(false)
+  const [printing, setPrinting] = useState(false)
+  const restorePrintStyle = useRef(false)
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 40 })
   const viewRef = useRef(view)
   viewRef.current = view
@@ -70,6 +79,24 @@ export function PlanCanvas() {
   const [menu, setMenu] = useState<{ x: number; y: number; target: MenuTarget } | null>(null)
   const touched = useRef(false)
   useEffect(() => setMenu(null), [step])
+
+  useEffect(() => {
+    const afterPrint = () => {
+      setPrinting(false)
+      setPrintFriendly(restorePrintStyle.current)
+    }
+    window.addEventListener('afterprint', afterPrint)
+    return () => window.removeEventListener('afterprint', afterPrint)
+  }, [])
+
+  const printPlan = () => {
+    restorePrintStyle.current = printFriendly
+    setPrintFriendly(true)
+    setPrinting(true)
+    requestAnimationFrame(() => requestAnimationFrame(() => window.print()))
+  }
+
+  const canvasSize = printing ? { w: 1120, h: 792 } : size
 
   const fit = useCallback(() => {
     const pad = 1.2
@@ -322,16 +349,16 @@ export function PlanCanvas() {
   const dimmed = (g: { labels: Record<string, string | number> }) => !!highlight && String(g.labels[highlight.labelId] ?? '') !== highlight.value
 
   return (
-    <div className="plan" ref={wrap}>
-      <svg ref={svg} width={size.w} height={size.h} onPointerDown={onBackgroundDown} onPointerMove={onMove} onPointerUp={onUp} onContextMenu={(e) => e.preventDefault()}>
+    <div className={`plan${printFriendly ? ' print-friendly' : ''}`} ref={wrap}>
+      <svg ref={svg} width={canvasSize.w} height={canvasSize.h} viewBox={printing ? '0 0 1120 792' : undefined} onPointerDown={onBackgroundDown} onPointerMove={onMove} onPointerUp={onUp} onContextMenu={(e) => e.preventDefault()}>
         <defs>
           <FloorDefs />
           <FurnitureDefs />
         </defs>
-        <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-          <Floor room={{ ...doc.room, w: v.w, h: v.h }} />
+        <g transform={printing ? `translate(${printView(v.w, v.h).x} ${printView(v.w, v.h).y}) scale(${printView(v.w, v.h).k})` : `translate(${view.x} ${view.y}) scale(${view.k})`}>
+          <Floor room={{ ...doc.room, w: v.w, h: v.h }} printFriendly={printFriendly} />
 
-          {v.decor.map((c) => (
+          {!printFriendly && v.decor.map((c) => (
             <g key={c.id} onPointerDown={editing ? (e) => { const [wx, wy] = world(e.clientX, e.clientY); set({ selDecor: c.id, selTables: [] }); begin(e, { kind: 'decor', id: c.id, ox: wx - c.x, oy: wy - c.y }) } : undefined} style={{ cursor: editing ? 'move' : undefined }}>
               <DecorShape c={c} selected={selDecor === c.id && editing} />
             </g>
@@ -350,13 +377,13 @@ export function PlanCanvas() {
                   menuAt(e, { t: 'tables', ids })
                 } : undefined}
                 style={{ cursor: editing ? 'move' : rulesMode ? 'pointer' : undefined }}>
-                <TableBody t={t} room={doc.room} selected={selTables.includes(t.id) && (editing || rulesMode)} reserved={rulesMode && reservedTables.has(t.id)} />
+                <TableBody t={t} room={doc.room} selected={!printFriendly && selTables.includes(t.id) && (editing || rulesMode)} reserved={!printFriendly && rulesMode && reservedTables.has(t.id)} printFriendly={printFriendly} />
                 {(editing || rulesMode) && <title>{hint(unitName({ tables: v.tables, compounds }, unitIdOf({ tables: v.tables, compounds }, t.id)), t.id, [t.id, unitIdOf({ tables: v.tables, compounds }, t.id)])}</title>}
               </g>
             )
           })}
 
-          {(floorMode || rulesMode) && compounds.map((c) => {
+          {!printFriendly && (floorMode || rulesMode) && compounds.map((c) => {
             const ts = v.tables.filter((t) => c.tableIds.includes(t.id))
             if (ts.length < 2) return null
             const cx = ts.reduce((a, t) => a + t.x, 0) / ts.length
@@ -370,10 +397,10 @@ export function PlanCanvas() {
             )
           })}
 
-          {doc.room.placeSettings && layout.seats.map((s) => <PlaceSetting key={s.id} x={s.x} y={s.y} angle={s.angle} />)}
+          {!printFriendly && doc.room.placeSettings && layout.seats.map((s) => <PlaceSetting key={s.id} x={s.x} y={s.y} angle={s.angle} />)}
 
-          {floorMode && showSpare && layout.removed.map((r, i) => <Chair key={i} style={doc.room.chairStyle} x={r.x} y={r.y} angle={0} ghost />)}
-          {(floorMode || rulesMode) && layout.spare.map((sp) => (
+          {!printFriendly && floorMode && showSpare && layout.removed.map((r, i) => <Chair key={i} style={doc.room.chairStyle} x={r.x} y={r.y} angle={0} ghost />)}
+          {!printFriendly && (floorMode || rulesMode) && layout.spare.map((sp) => (
             <g key={sp.id} className={showSpare ? 'spare-spot all' : 'spare-spot'} onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => { if (editing && e.button === 0) { e.stopPropagation(); update((d) => setSeatPresent(d, sp, true)) } }}
               onContextMenu={(e) => menuAt(e, { t: 'seat', id: sp.id, spare: true })} style={{ cursor: editing ? 'copy' : 'default' }}>
@@ -383,7 +410,7 @@ export function PlanCanvas() {
             </g>
           ))}
 
-          {seatingMode && pairs.filter((p) => (p.kind === 'couple' ? showCouples : showFamilies)).map(({ a, b, kind }) => {
+          {!printFriendly && seatingMode && pairs.filter((p) => (p.kind === 'couple' ? showCouples : showFamilies)).map(({ a, b, kind }) => {
             const sa = layout.seatById.get(seating.guestSeat.get(a) ?? '')
             const sb = layout.seatById.get(seating.guestSeat.get(b) ?? '')
             if (!sa || !sb || Math.hypot(sa.x - sb.x, sa.y - sb.y) > 2.4) return null
@@ -395,7 +422,7 @@ export function PlanCanvas() {
             )
           })}
 
-          {showEarshot && focus && !ghost && seatingMode && (
+          {!printFriendly && showEarshot && focus && !ghost && seatingMode && (
             <g pointerEvents="none">
               {earshotLines.map(({ other, w }) => {
                 const og = seating.seatGuest.get(other.id)
@@ -419,11 +446,11 @@ export function PlanCanvas() {
                 onPointerEnter={() => set({ hoverSeat: s.id })} onPointerLeave={() => set({ hoverSeat: null })}
                 style={{ cursor: menus ? 'pointer' : undefined }}>
                 {menus && <title>{hint(seatLabel(doc, s.id), s.id)}</title>}
-                <Chair style={doc.room.chairStyle} x={s.x} y={s.y} angle={s.angle} small={kid} />
-                <circle cx={s.x} cy={s.y} r={0.27} fill="transparent" />
-                {menus && (notes.get(s.id)?.length ?? 0) > 0 && <circle cx={s.x} cy={s.y} r={0.24} fill="#e0a526" opacity={0.5} />}
-                {menuSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="none" stroke="#5b8def" strokeWidth={0.05} />}
-                {dropSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="#5b8def" opacity={0.35} stroke="#5b8def" strokeWidth={0.04} pointerEvents="none" />}
+                <Chair style={doc.room.chairStyle} x={s.x} y={s.y} angle={s.angle} small={kid} printFriendly={printFriendly} />
+                {!printFriendly && <circle cx={s.x} cy={s.y} r={0.27} fill="transparent" />}
+                {!printFriendly && menus && (notes.get(s.id)?.length ?? 0) > 0 && <circle cx={s.x} cy={s.y} r={0.24} fill="#e0a526" opacity={0.5} />}
+                {!printFriendly && menuSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="none" stroke="#5b8def" strokeWidth={0.05} />}
+                {!printFriendly && dropSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="#5b8def" opacity={0.35} stroke="#5b8def" strokeWidth={0.04} pointerEvents="none" />}
               </g>
             )
           })}
@@ -452,13 +479,13 @@ export function PlanCanvas() {
                     ? `${guest.name}: ${stats.fraction.has(seat.id) ? Math.round(stats.fraction.get(seat.id)! * 100) + '% known' : 'no one in earshot'} (target ${Math.round((stats.target.get(seat.id) ?? doc.settings.target) * 100)}%)`
                     : guest.name}
                 </title>
-                <circle cx={ax} cy={ay} r={r} fill={color} stroke="#ffffffcc" strokeWidth={0.02} />
-                <text x={ax} y={ay + 0.045} textAnchor="middle" fontSize={kid ? 0.11 : 0.13} fontWeight={700} fill={textOn(color)} pointerEvents="none">{initials(guest.name)}</text>
-                {view.k > 26 && (
+                {!printFriendly && <><circle cx={ax} cy={ay} r={r} fill={color} stroke="#ffffffcc" strokeWidth={0.02} />
+                <text x={ax} y={ay + 0.045} textAnchor="middle" fontSize={kid ? 0.11 : 0.13} fontWeight={700} fill={textOn(color)} pointerEvents="none">{initials(guest.name)}</text></>}
+                {(view.k > 26 || printFriendly) && (
                   <text
                     transform={vertical ? `translate(${lx} ${ly}) rotate(${ny < 0 ? -90 : 90})` : undefined}
                     textAnchor={vertical ? 'start' : anchor}
-                    fontSize={0.165} fontWeight={600} fill="#fff" stroke="#1d1d1fcc" strokeWidth={0.05} paintOrder="stroke" pointerEvents="none"
+                    fontSize={printFriendly ? 0.19 : 0.165} fontWeight={600} fill={printFriendly ? '#111' : '#fff'} stroke={printFriendly ? 'none' : '#1d1d1fcc'} strokeWidth={printFriendly ? 0 : 0.05} paintOrder="stroke" pointerEvents="none"
                   >
                     {(() => {
                       const parts = (names.get(guest.id) ?? '').split(' ')
@@ -473,7 +500,7 @@ export function PlanCanvas() {
             )
           })}
 
-          {editing && selTs.length === 1 && (() => {
+          {!printFriendly && editing && selTs.length === 1 && (() => {
             const selT = selTs[0]
             const [hx, hy] = rotHandle(selT, tableDims(selT).r)
             const [bx, by] = toWorld(selT, 0, -tableDims(selT).r - 0.1)
@@ -485,7 +512,7 @@ export function PlanCanvas() {
               </g>
             )
           })()}
-          {editing && selTs.length > 1 && (() => {
+          {!printFriendly && editing && selTs.length > 1 && (() => {
             const cx = selTs.reduce((a, t) => a + t.x, 0) / selTs.length
             const cy = selTs.reduce((a, t) => a + t.y, 0) / selTs.length
             const R = Math.max(...selTs.map((t) => Math.hypot(t.x - cx, t.y - cy) + tableDims(t).r)) + 0.7
@@ -498,12 +525,12 @@ export function PlanCanvas() {
               </g>
             )
           })()}
-          {editing && selD && selD.kind !== 'door' && selD.kind !== 'window' && (() => {
+          {!printFriendly && editing && selD && selD.kind !== 'door' && selD.kind !== 'window' && (() => {
             const [hx, hy] = rotHandle(selD, Math.max(selD.w, selD.h) / 2)
             return <circle cx={hx} cy={hy} r={0.17} fill="#fff" stroke="#5b8def" strokeWidth={0.05} style={{ cursor: 'grab' }} onPointerDown={(e) => begin(e, { kind: 'rotate', id: selD.id, decor: true })} />
           })()}
 
-          {ghost && (() => {
+          {!printFriendly && ghost && (() => {
             const g = guestById.get(ghost.gid)!
             const color = (g.groupId && groupColor.get(g.groupId)) || '#9aa0a6'
             return (
@@ -516,6 +543,8 @@ export function PlanCanvas() {
         </g>
       </svg>
       <div className="plan-tools">
+        <button className={printFriendly ? 'on' : ''} onClick={() => setPrintFriendly((on) => !on)} title="Use a high-contrast, print-friendly plan">◐ Print style</button>
+        <button onClick={printPlan} title="Print the floor plan">Print</button>
         <button onClick={() => { touched.current = false; fit() }} title="Fit room in view">⤢ Fit</button>
         <button onClick={() => setView((s) => ({ ...s, k: Math.min(220, s.k * 1.25), x: size.w / 2 - (size.w / 2 - s.x) * 1.25, y: size.h / 2 - (size.h / 2 - s.y) * 1.25 }))}>＋</button>
         <button onClick={() => setView((s) => ({ ...s, k: Math.max(8, s.k / 1.25), x: size.w / 2 - (size.w / 2 - s.x) / 1.25, y: size.h / 2 - (size.h / 2 - s.y) / 1.25 }))}>－</button>

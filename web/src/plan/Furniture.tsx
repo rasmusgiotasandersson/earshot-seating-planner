@@ -6,12 +6,19 @@ export const TABLE_STYLES: { id: TableStyle; label: string }[] = [
   { id: 'wood', label: 'Oak' },
   { id: 'dark', label: 'Black lacquer' },
   { id: 'marble', label: 'Marble' },
+  { id: 'walnut', label: 'Smoked walnut' },
+  { id: 'blush', label: 'Rose linen' },
+  { id: 'sage', label: 'Sage linen' },
 ]
 export const CHAIR_STYLES: { id: ChairStyle; label: string }[] = [
   { id: 'chiavari', label: 'Gold chiavari' },
   { id: 'banquet', label: 'Velvet banquet' },
   { id: 'wood', label: 'Wooden' },
   { id: 'stool', label: 'Round stool' },
+  { id: 'bentwood', label: 'Bentwood bistro' },
+  { id: 'crossback', label: 'Cross-back' },
+  { id: 'ghost', label: 'Ivory slipcover' },
+  { id: 'wishbone', label: 'Wishbone' },
 ]
 
 export function FurnitureDefs() {
@@ -43,6 +50,9 @@ export function FurnitureDefs() {
         <stop offset="0" stopColor="#fafafb" />
         <stop offset="1" stopColor="#d9dde4" />
       </linearGradient>
+      <linearGradient id="tbl-walnut" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#68452f"/><stop offset="0.5" stopColor="#875b3c"/><stop offset="1" stopColor="#5b3c2b"/></linearGradient>
+      <linearGradient id="tbl-blush" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff7f2"/><stop offset="1" stopColor="#e8c9c1"/></linearGradient>
+      <linearGradient id="tbl-sage" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#eef0e6"/><stop offset="1" stopColor="#c4d0c1"/></linearGradient>
       <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#fff" stopOpacity={0.32} />
         <stop offset="0.45" stopColor="#fff" stopOpacity={0.04} />
@@ -77,24 +87,27 @@ function Shape({ t, inset = 0, ...rest }: { t: Table; inset?: number } & React.S
   return <path d={`M${-r} 0A${r} ${r} 0 0 1 ${r} 0Z`} {...p} />
 }
 
-const BASE: Record<TableStyle, string> = { linen: 'url(#tbl-linen)', wood: 'url(#tbl-wood)', dark: 'url(#tbl-dark)', marble: 'url(#tbl-marble)' }
+const BASE: Record<TableStyle, string> = { linen: 'url(#tbl-linen)', wood: 'url(#tbl-wood)', dark: 'url(#tbl-dark)', marble: 'url(#tbl-marble)', walnut: 'url(#tbl-walnut)', blush: 'url(#tbl-blush)', sage: 'url(#tbl-sage)' }
 
-export function TableBody({ t, room, selected, reserved }: { t: Table; room: Room; selected: boolean; reserved?: boolean }) {
+export function TableBody({ t, room, selected, reserved, printFriendly = false }: { t: Table; room: Room; selected: boolean; reserved?: boolean; printFriendly?: boolean }) {
   const style = room.tableStyle
   const d = tableDims(t)
   return (
     <g transform={`translate(${t.x} ${t.y}) rotate(${t.rot})`}>
+      {printFriendly ? <Shape t={t} fill="#fff" stroke="#111" strokeWidth={0.035} /> : <>
       <g filter="url(#table-shadow)">
         <Shape t={t} fill={BASE[style]} stroke={style === 'linen' ? '#cfc6b2' : '#00000033'} strokeWidth={0.015} />
       </g>
-      {style === 'wood' && <Shape t={t} fill="url(#grain)" />}
+      {(style === 'wood' || style === 'walnut') && <Shape t={t} fill="url(#grain)" />}
       {style === 'marble' && <Shape t={t} fill="url(#veins)" />}
       {style === 'linen' && <Shape t={t} inset={0.07} fill="none" stroke="#d8cfbb" strokeWidth={0.012} />}
       {style === 'dark' && <Shape t={t} inset={0.04} fill="none" stroke="#ffffff22" strokeWidth={0.01} />}
+      {(style === 'blush' || style === 'sage') && <Shape t={t} inset={0.07} fill="none" stroke={style === 'blush' ? '#d4aaa0' : '#a9b8a8'} strokeWidth={0.012} />}
       <Shape t={t} fill="url(#gloss)" />
       {reserved && <Shape t={t} fill="#e0a52622" stroke="#e0a526" strokeWidth={0.05} strokeDasharray="0.1 0.07" />}
       {selected && <Shape t={t} fill="none" stroke="#5b8def" strokeWidth={0.05} strokeDasharray="0.12 0.08" />}
       {room.centerpieces && <Centerpiece t={t} d={d} />}
+      </>}
     </g>
   )
 }
@@ -131,10 +144,11 @@ export function PlaceSetting({ x, y, angle }: { x: number; y: number; angle: num
   )
 }
 
-export function Chair({ style, x, y, angle, ghost, tint, small }: { style: ChairStyle; x: number; y: number; angle: number; ghost?: boolean; tint?: string; small?: boolean }) {
+export function Chair({ style, x, y, angle, ghost, tint, small, printFriendly = false }: { style: ChairStyle; x: number; y: number; angle: number; ghost?: boolean; tint?: string; small?: boolean; printFriendly?: boolean }) {
   const deg = (angle * 180) / Math.PI + 90
   return (
     <g transform={`translate(${x} ${y}) rotate(${deg}) scale(${small ? 0.72 : 1})`} opacity={ghost ? 0.22 : 1} filter={ghost ? undefined : 'url(#chair-shadow)'}>
+      {printFriendly ? <><rect x={-0.19} y={-0.17} width={0.38} height={0.35} rx={0.02} fill="#fff" stroke="#111" strokeWidth={0.025}/><path d="M-0.19 -0.17V-0.25Q0 -0.34 0.19 -0.25V-0.17" fill="#fff" stroke="#111" strokeWidth={0.025}/></> : <>
       {style === 'wood' && (
         <>
           <rect x={-0.2} y={-0.19} width={0.4} height={0.4} rx={0.05} fill="#c9a06a" stroke="#7a5430" strokeWidth={0.012} />
@@ -164,6 +178,11 @@ export function Chair({ style, x, y, angle, ghost, tint, small }: { style: Chair
           <ellipse cx={-0.06} cy={-0.07} rx={0.07} ry={0.05} fill="#fff" opacity={0.15} />
         </>
       )}
+      {style === 'bentwood' && <><circle r={0.19} fill="#a76b3e" stroke="#5f3923" strokeWidth={0.025}/><circle r={0.12} fill="#c58d5e"/><path d="M-0.15 -0.1Q0 -0.33 0.15 -0.1" fill="none" stroke="#70452a" strokeWidth={0.035} strokeLinecap="round"/></>}
+      {style === 'crossback' && <><rect x={-0.19} y={-0.18} width={0.38} height={0.38} rx={0.05} fill="#bd9362" stroke="#69492f" strokeWidth={0.018}/><path d="M-0.14 -0.14L0.14 -0.02M0.14 -0.14L-0.14 -0.02" stroke="#775337" strokeWidth={0.035}/><rect x={-0.2} y={-0.27} width={0.4} height={0.09} rx={0.04} fill="#8a6240"/></>}
+      {style === 'ghost' && <><rect x={-0.2} y={-0.2} width={0.4} height={0.42} rx={0.09} fill="#f5f0e5" stroke="#c9c0ae" strokeWidth={0.014}/><path d="M-0.2 -0.16Q0 -0.34 0.2 -0.16" fill="#fffdf7" stroke="#d8d0c1" strokeWidth={0.018}/><path d="M-0.12 -0.12V0.08M0.12 -0.12V0.08" stroke="#e3dccf" strokeWidth={0.012}/></>}
+      {style === 'wishbone' && <><rect x={-0.18} y={-0.16} width={0.36} height={0.34} rx={0.06} fill="#c6a47c" stroke="#795c3d" strokeWidth={0.015}/><path d="M-0.18 -0.14Q-0.22 -0.34 0 -0.3Q0.22 -0.34 0.18 -0.14M-0.12 -0.08L0 0.02L0.12 -0.08" fill="none" stroke="#76583b" strokeWidth={0.025} strokeLinecap="round"/></>}
+      </>}
     </g>
   )
 }

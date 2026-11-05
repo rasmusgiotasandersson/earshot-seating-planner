@@ -108,6 +108,28 @@ function Marble() {
   )
 }
 
+function Herringbone() {
+  return <pattern id="floor-herringbone" width={0.8} height={0.8} patternUnits="userSpaceOnUse" patternTransform="rotate(0)">
+    <rect width={0.8} height={0.8} fill="#b88c61" />
+    <path d="M0 0H0.38V0.38H0.8M0 0.4H0.38V0.8M0.4 0V0.38H0.8M0.4 0.8V0.42H0" fill="none" stroke="#79583d" strokeWidth={0.018} />
+    <path d="M0.03 0.03H0.35V0.35M0.43 0.43H0.75V0.75" fill="none" stroke="#e2c29a" strokeOpacity={0.55} strokeWidth={0.012} />
+  </pattern>
+}
+
+function Terrazzo() {
+  const r = rnd(27)
+  const chips: React.ReactNode[] = []
+  for (let i = 0; i < 75; i++) {
+    const x = r() * 2, y = r() * 2
+    chips.push(<ellipse key={i} cx={x} cy={y} rx={0.018 + r() * 0.035} ry={0.012 + r() * 0.028} transform={`rotate(${r() * 180} ${x} ${y})`} fill={['#b77d68', '#6d8c83', '#d2b772', '#8290a0'][i % 4]} opacity={0.65} />)
+  }
+  return <pattern id="floor-terrazzo" width={2} height={2} patternUnits="userSpaceOnUse"><rect width={2} height={2} fill="#eee8dc" />{chips}</pattern>
+}
+
+function Sage() {
+  return <pattern id="floor-sage" width={1.2} height={1.2} patternUnits="userSpaceOnUse"><rect width={1.2} height={1.2} fill="#829487" /><path d="M0 0H1.2M0 0V1.2" stroke="#d5d8c8" strokeOpacity={0.32} strokeWidth={0.012} /><path d="M0.2 0.2H1M0.2 0.6H1M0.2 1H1" stroke="#556c60" strokeOpacity={0.22} strokeWidth={0.008} /></pattern>
+}
+
 export const FLOORS: { id: FloorStyle; label: string; wall: string }[] = [
   { id: 'planks', label: 'Oak planks', wall: '#5b4026' },
   { id: 'checker', label: 'Checkerboard', wall: '#4b463c' },
@@ -115,6 +137,9 @@ export const FLOORS: { id: FloorStyle; label: string; wall: string }[] = [
   { id: 'carpet', label: 'Burgundy carpet', wall: '#3d1b29' },
   { id: 'concrete', label: 'Polished concrete', wall: '#3f4144' },
   { id: 'marble', label: 'Marble', wall: '#5a5f69' },
+  { id: 'herringbone', label: 'Herringbone oak', wall: '#59402d' },
+  { id: 'terrazzo', label: 'Terrazzo', wall: '#77756e' },
+  { id: 'sage', label: 'Sage stone', wall: '#4e6257' },
 ]
 
 export function FloorDefs() {
@@ -126,6 +151,9 @@ export function FloorDefs() {
       <Carpet />
       <Concrete />
       <Marble />
+      <Herringbone />
+      <Terrazzo />
+      <Sage />
       <radialGradient id="room-vignette" cx="50%" cy="45%" r="75%">
         <stop offset="60%" stopColor="#000" stopOpacity="0" />
         <stop offset="100%" stopColor="#000" stopOpacity="0.22" />
@@ -134,14 +162,14 @@ export function FloorDefs() {
   )
 }
 
-export function Floor({ room }: { room: Room }) {
+export function Floor({ room, printFriendly = false }: { room: Room; printFriendly?: boolean }) {
   const wall = FLOORS.find((f) => f.id === room.floor)!.wall
   const t = 0.18
   return (
     <g>
-      <rect x={-t} y={-t} width={room.w + 2 * t} height={room.h + 2 * t} fill={wall} rx={0.08} filter="url(#soft-shadow)" />
-      <rect x={0} y={0} width={room.w} height={room.h} fill={`url(#floor-${room.floor})`} />
-      <rect x={0} y={0} width={room.w} height={room.h} fill="url(#room-vignette)" pointerEvents="none" />
+      {!printFriendly && <rect x={-t} y={-t} width={room.w + 2 * t} height={room.h + 2 * t} fill={wall} rx={0.08} filter="url(#soft-shadow)" />}
+      {printFriendly ? <rect x={0} y={0} width={room.w} height={room.h} fill="none" stroke="#111" strokeWidth={0.025} /> : <rect x={0} y={0} width={room.w} height={room.h} fill={`url(#floor-${room.floor})`} />}
+      {!printFriendly && <rect x={0} y={0} width={room.w} height={room.h} fill="url(#room-vignette)" pointerEvents="none" />}
     </g>
   )
 }
