@@ -210,7 +210,7 @@ export function Chair({ style, x, y, angle, ghost, tint, small, printFriendly = 
 export function DecorShape({ c, selected }: { c: Decor; selected: boolean }) {
   const sel = selected ? { stroke: '#5b8def', strokeWidth: 0.05, strokeDasharray: '0.12 0.08' } : {}
   const label = (
-    <text y={0.05} textAnchor="middle" fontSize={Math.min(0.3, c.h * 0.4)} fill="#fff" stroke="#171411" strokeOpacity={0.9} strokeWidth={0.045} strokeLinejoin="round" paintOrder="stroke" fontWeight={700} pointerEvents="none" style={{ letterSpacing: '0.05em' }}>
+    <text y={0.05} textAnchor="middle" fontSize={Math.min(0.3, c.h * 0.4)} fill="#171411" stroke="#fff" strokeOpacity={0.98} strokeWidth={0.13} strokeLinejoin="round" paintOrder="stroke" fontWeight={700} pointerEvents="none" style={{ letterSpacing: '0.05em' }}>
       {c.name.toUpperCase()}
     </text>
   )
@@ -251,7 +251,7 @@ export function DecorShape({ c, selected }: { c: Decor; selected: boolean }) {
         <g>
           <rect x={-c.w / 2} y={-c.h / 2} width={c.w} height={c.h} fill="#e9d9b6" stroke="#6b5430" strokeWidth={0.02} />
           <path transform={`scale(${c.flip ? -1 : 1} ${c.outward ? -1 : 1})`} d={`M${-c.w / 2} ${c.h / 2}A${c.w} ${c.w} 0 0 1 0 ${-c.w + c.h / 2}`} fill="none" stroke="#6b5430" strokeWidth={0.015} strokeDasharray="0.06 0.05" />
-          <text y={-0.35} textAnchor="middle" fontSize={0.22} fill="#fff" stroke="#00000088" strokeWidth={0.03} paintOrder="stroke" fontWeight={600}>{c.name}</text>
+          <text y={-0.35} textAnchor="middle" fontSize={0.22} fill="#171411" stroke="#fff" strokeWidth={0.12} strokeLinejoin="round" paintOrder="stroke" fontWeight={700}>{c.name}</text>
         </g>
       )}
       {c.kind === 'window' && (

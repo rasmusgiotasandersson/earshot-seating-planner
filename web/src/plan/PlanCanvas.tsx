@@ -392,7 +392,7 @@ export function PlanCanvas() {
               <g key={c.id} pointerEvents="none">
                 {ts.map((t) => <circle key={t.id} cx={t.x} cy={t.y} r={0.1} fill="#e0a526" />)}
                 {ts.slice(1).map((t) => <line key={t.id} x1={ts[0].x} y1={ts[0].y} x2={t.x} y2={t.y} stroke="#e0a526" strokeWidth={0.05} strokeDasharray="0.12 0.1" />)}
-                <text x={cx} y={cy - 0.2} textAnchor="middle" fontSize={0.26} fontWeight={700} fill="#fff" stroke="#171411" strokeOpacity={0.95} strokeWidth={0.065} strokeLinejoin="round" paintOrder="stroke">{c.name}</text>
+                <text x={cx} y={cy - 0.2} textAnchor="middle" fontSize={0.26} fontWeight={700} fill="#171411" stroke="#fff" strokeOpacity={0.98} strokeWidth={0.14} strokeLinejoin="round" paintOrder="stroke">{c.name}</text>
               </g>
             )
           })}
@@ -485,7 +485,7 @@ export function PlanCanvas() {
                   <text
                     transform={vertical ? `translate(${lx} ${ly}) rotate(${ny < 0 ? -90 : 90})` : undefined}
                     textAnchor={vertical ? 'start' : anchor}
-                    fontSize={printFriendly ? 0.19 : 0.165} fontWeight={600} fill={printFriendly ? '#111' : '#fff'} stroke={printFriendly ? 'none' : '#171411'} strokeOpacity={printFriendly ? 0 : 0.96} strokeWidth={printFriendly ? 0 : 0.06} strokeLinejoin="round" paintOrder="stroke" pointerEvents="none"
+                    fontSize={printFriendly ? 0.19 : 0.165} fontWeight={700} fill="#171411" stroke={printFriendly ? 'none' : '#fff'} strokeOpacity={printFriendly ? 0 : 0.98} strokeWidth={printFriendly ? 0 : 0.13} strokeLinejoin="round" paintOrder="stroke" pointerEvents="none"
                   >
                     {(() => {
                       const parts = (names.get(guest.id) ?? '').split(' ')
