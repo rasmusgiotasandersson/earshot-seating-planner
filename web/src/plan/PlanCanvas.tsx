@@ -472,6 +472,7 @@ export function PlanCanvas() {
             const nameParts = (names.get(guest.id) ?? '').split(' ')
             const nameLines = nameStyle === 'full' && nameParts.length > 1 ? [nameParts[0], nameParts.slice(1).join(' ')] : [nameParts.join(' ')]
             const labelFont = printFriendly ? 0.19 : 0.165
+            const labelLineHeight = 0.24
             const lightInk = doc.room.floor !== 'carpet'
             const labelInk = printFriendly || lightInk ? '#171411' : '#fff'
             const labelHalo = lightInk ? '#fff' : '#171411'
@@ -491,9 +492,9 @@ export function PlanCanvas() {
                   <g transform={vertical ? `translate(${lx} ${ly}) rotate(${ny < 0 ? -90 : 90})` : undefined} pointerEvents="none">
                     <text
                       textAnchor={vertical ? 'start' : anchor}
-                      fontSize={labelFont} fontWeight={700} fill={labelInk} stroke={printFriendly ? 'none' : labelHalo} strokeOpacity={printFriendly ? 0 : 0.96} strokeWidth={printFriendly ? 0 : 0.11} strokeLinejoin="round" paintOrder="stroke" pointerEvents="none"
+                      fontSize={labelFont} fontWeight={700} fill={labelInk} stroke={printFriendly ? 'none' : labelHalo} strokeOpacity={printFriendly ? 0 : 0.96} strokeWidth={printFriendly ? 0 : 0.055} strokeLinejoin="round" paintOrder="stroke" pointerEvents="none"
                     >
-                      {nameLines.map((line, i) => <tspan key={i} x={vertical ? 0 : lx} y={(vertical ? 0.05 : ly + 0.05) - (nameLines.length - 1) * 0.085 + i * 0.17}>{line}</tspan>)}
+                      {nameLines.map((line, i) => <tspan key={i} x={vertical ? 0 : lx} y={(vertical ? 0.05 : ly + 0.05) - (nameLines.length - 1) * labelLineHeight / 2 + i * labelLineHeight}>{line}</tspan>)}
                     </text>
                   </g>
                 )}
