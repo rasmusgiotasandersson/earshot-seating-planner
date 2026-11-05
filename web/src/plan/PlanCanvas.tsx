@@ -472,10 +472,9 @@ export function PlanCanvas() {
             const nameParts = (names.get(guest.id) ?? '').split(' ')
             const nameLines = nameStyle === 'full' && nameParts.length > 1 ? [nameParts[0], nameParts.slice(1).join(' ')] : [nameParts.join(' ')]
             const labelFont = printFriendly ? 0.19 : 0.165
-            const labelWidth = Math.max(...nameLines.map((line) => line.length)) * labelFont * 0.66 + 0.18
-            const labelHeight = labelFont * 1.5 + (nameLines.length - 1) * 0.17
-            const labelX = vertical ? -0.08 : anchor === 'start' ? lx - 0.08 : anchor === 'end' ? lx - labelWidth + 0.08 : lx - labelWidth / 2
-            const labelY = (vertical ? 0.05 : ly + 0.05) - (nameLines.length - 1) * 0.085 - labelFont * 0.83
+            const lightInk = doc.room.floor !== 'carpet'
+            const labelInk = printFriendly || lightInk ? '#171411' : '#fff'
+            const labelHalo = lightInk ? '#fff' : '#171411'
             return (
               <g key={guest.id} opacity={dragging ? 0.35 : dimmed(guest) ? 0.22 : 1}
                 onPointerDown={(e) => canSwap && begin(e, { kind: 'guest', gid: guest.id, sx: e.clientX, sy: e.clientY, active: false })}
@@ -490,10 +489,9 @@ export function PlanCanvas() {
                 <text x={ax} y={ay + 0.045} textAnchor="middle" fontSize={kid ? 0.11 : 0.13} fontWeight={700} fill={textOn(color)} pointerEvents="none">{initials(guest.name)}</text></>}
                 {(view.k > 26 || printFriendly) && (
                   <g transform={vertical ? `translate(${lx} ${ly}) rotate(${ny < 0 ? -90 : 90})` : undefined} pointerEvents="none">
-                    {!printFriendly && <rect x={labelX} y={labelY} width={labelWidth} height={labelHeight} rx={0.065} fill="#fffefa" fillOpacity={0.98} stroke="#514940" strokeOpacity={0.62} strokeWidth={0.012} filter="url(#chair-shadow)" />}
                     <text
                       textAnchor={vertical ? 'start' : anchor}
-                      fontSize={labelFont} fontWeight={700} fill="#171411" pointerEvents="none"
+                      fontSize={labelFont} fontWeight={700} fill={labelInk} stroke={printFriendly ? 'none' : labelHalo} strokeOpacity={printFriendly ? 0 : 0.96} strokeWidth={printFriendly ? 0 : 0.11} strokeLinejoin="round" paintOrder="stroke" pointerEvents="none"
                     >
                       {nameLines.map((line, i) => <tspan key={i} x={vertical ? 0 : lx} y={(vertical ? 0.05 : ly + 0.05) - (nameLines.length - 1) * 0.085 + i * 0.17}>{line}</tspan>)}
                     </text>
