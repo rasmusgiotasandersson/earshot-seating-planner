@@ -28,7 +28,7 @@ export function FurnitureDefs() {
         <feDropShadow dx={0} dy={0.06} stdDeviation={0.1} floodColor="#000" floodOpacity={0.35} />
       </filter>
       <filter id="table-shadow" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx={0.03} dy={0.07} stdDeviation={0.08} floodColor="#1b1209" floodOpacity={0.42} />
+        <feDropShadow dx={0.04} dy={0.085} stdDeviation={0.095} floodColor="#1b1209" floodOpacity={0.34} />
       </filter>
       <filter id="chair-shadow" x="-40%" y="-40%" width="180%" height="180%">
         <feDropShadow dx={0.01} dy={0.03} stdDeviation={0.03} floodColor="#000" floodOpacity={0.35} />
@@ -53,16 +53,29 @@ export function FurnitureDefs() {
       <linearGradient id="tbl-walnut" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#68452f"/><stop offset="0.5" stopColor="#875b3c"/><stop offset="1" stopColor="#5b3c2b"/></linearGradient>
       <linearGradient id="tbl-blush" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff7f2"/><stop offset="1" stopColor="#e8c9c1"/></linearGradient>
       <linearGradient id="tbl-sage" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#eef0e6"/><stop offset="1" stopColor="#c4d0c1"/></linearGradient>
+      <linearGradient id="tbl-light" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.28"/><stop offset="0.48" stopColor="#fff" stopOpacity="0.04"/><stop offset="1" stopColor="#26190e" stopOpacity="0.08"/></linearGradient>
+      <linearGradient id="chair-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.35"/><stop offset="0.55" stopColor="#fff" stopOpacity="0.02"/><stop offset="1" stopColor="#21150e" stopOpacity="0.12"/></linearGradient>
+      <linearGradient id="chair-wood" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stopColor="#e1bd88"/><stop offset="0.55" stopColor="#c49a64"/><stop offset="1" stopColor="#997044"/></linearGradient>
+      <linearGradient id="chair-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f8dc78"/><stop offset="0.5" stopColor="#d3a735"/><stop offset="1" stopColor="#9a6d1e"/></linearGradient>
+      <linearGradient id="chair-velvet" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stopColor="#8c3b50"/><stop offset="0.5" stopColor="#642238"/><stop offset="1" stopColor="#3f1425"/></linearGradient>
+      <linearGradient id="chair-ivory" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fffef9"/><stop offset="0.7" stopColor="#ede7da"/><stop offset="1" stopColor="#d4cbbb"/></linearGradient>
       <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#fff" stopOpacity={0.32} />
         <stop offset="0.45" stopColor="#fff" stopOpacity={0.04} />
         <stop offset="1" stopColor="#fff" stopOpacity={0} />
       </linearGradient>
       <pattern id="grain" width={0.9} height={0.12} patternUnits="userSpaceOnUse">
-        <path d="M0 0.03C0.3 0.015 0.6 0.045 0.9 0.03M0 0.085C0.25 0.1 0.55 0.07 0.9 0.09" stroke="#5e3a17" strokeOpacity={0.22} strokeWidth={0.006} fill="none" />
+        <path d="M0 0.025C0.3 0.005 0.6 0.045 0.9 0.025M0 0.052C0.25 0.07 0.55 0.035 0.9 0.058M0 0.09C0.25 0.1 0.55 0.07 0.9 0.09" stroke="#422815" strokeOpacity={0.28} strokeWidth={0.006} fill="none" />
+        <path d="M0 0.038C0.3 0.023 0.6 0.055 0.9 0.038" stroke="#f3d1a4" strokeOpacity={0.25} strokeWidth={0.004} fill="none" />
+      </pattern>
+      <pattern id="linen-weave" width={0.055} height={0.055} patternUnits="userSpaceOnUse">
+        <path d="M0 0.014H0.055M0 0.042H0.055" stroke="#9b8c76" strokeOpacity={0.16} strokeWidth={0.004}/>
+        <path d="M0.014 0V0.055M0.042 0V0.055" stroke="#fff" strokeOpacity={0.38} strokeWidth={0.004}/>
       </pattern>
       <pattern id="veins" width={1.6} height={1.6} patternUnits="userSpaceOnUse">
         <path d="M0 0.3C0.4 0.5 0.7 0.1 1.1 0.5S1.5 0.9 1.6 1M0.2 1.6C0.5 1.1 0.8 1.3 1.2 0.9" stroke="#8c94a3" strokeOpacity={0.4} strokeWidth={0.012} fill="none" />
+        <path d="M0 0.31C0.4 0.51 0.7 0.11 1.1 0.51S1.5 0.91 1.6 1.01" stroke="#fff" strokeOpacity={0.55} strokeWidth={0.005} fill="none" />
+        <path d="M0.18 1.58C0.5 1.08 0.8 1.28 1.2 0.88" stroke="#fff" strokeOpacity={0.48} strokeWidth={0.005} fill="none" />
       </pattern>
       <radialGradient id="stage-fill" cx="50%" cy="40%" r="80%">
         <stop offset="0" stopColor="#4a3a5a" />
@@ -103,6 +116,9 @@ export function TableBody({ t, room, selected, reserved, printFriendly = false }
       {style === 'linen' && <Shape t={t} inset={0.07} fill="none" stroke="#d8cfbb" strokeWidth={0.012} />}
       {style === 'dark' && <Shape t={t} inset={0.04} fill="none" stroke="#ffffff22" strokeWidth={0.01} />}
       {(style === 'blush' || style === 'sage') && <Shape t={t} inset={0.07} fill="none" stroke={style === 'blush' ? '#d4aaa0' : '#a9b8a8'} strokeWidth={0.012} />}
+      {(style === 'linen' || style === 'blush' || style === 'sage') && <Shape t={t} fill="url(#linen-weave)" />}
+      <Shape t={t} fill="url(#tbl-light)" />
+      <Shape t={t} inset={0.025} fill="none" stroke="#ffffff" strokeOpacity={0.33} strokeWidth={0.008} />
       <Shape t={t} fill="url(#gloss)" />
       {reserved && <Shape t={t} fill="#e0a52622" stroke="#e0a526" strokeWidth={0.05} strokeDasharray="0.1 0.07" />}
       {selected && <Shape t={t} fill="none" stroke="#5b8def" strokeWidth={0.05} strokeDasharray="0.12 0.08" />}
@@ -151,21 +167,22 @@ export function Chair({ style, x, y, angle, ghost, tint, small, printFriendly = 
       {printFriendly ? <><rect x={-0.19} y={-0.17} width={0.38} height={0.35} rx={0.02} fill="#fff" stroke="#111" strokeWidth={0.025}/><path d="M-0.19 -0.17V-0.25Q0 -0.34 0.19 -0.25V-0.17" fill="#fff" stroke="#111" strokeWidth={0.025}/></> : <>
       {style === 'wood' && (
         <>
-          <rect x={-0.2} y={-0.19} width={0.4} height={0.4} rx={0.05} fill="#c9a06a" stroke="#7a5430" strokeWidth={0.012} />
+          <rect x={-0.2} y={-0.19} width={0.4} height={0.4} rx={0.05} fill="url(#chair-wood)" stroke="#7a5430" strokeWidth={0.012} />
           <rect x={-0.2} y={-0.27} width={0.4} height={0.07} rx={0.03} fill="#8e6338" stroke="#5e3f20" strokeWidth={0.01} />
           <path d="M-0.12 -0.1H0.12M-0.12 0H0.12M-0.12 0.1H0.12" stroke="#a7804f" strokeWidth={0.008} />
         </>
       )}
       {style === 'banquet' && (
         <>
-          <rect x={-0.205} y={-0.2} width={0.41} height={0.42} rx={0.07} fill={tint ?? '#6a1f35'} stroke="#3a0f1d" strokeWidth={0.012} />
+          <rect x={-0.205} y={-0.2} width={0.41} height={0.42} rx={0.07} fill={tint ?? 'url(#chair-velvet)'} stroke="#3a0f1d" strokeWidth={0.012} />
           <rect x={-0.19} y={-0.29} width={0.38} height={0.1} rx={0.05} fill={tint ?? '#7d2a43'} stroke="#3a0f1d" strokeWidth={0.012} />
+          <path d="M-0.13 -0.17Q0 -0.22 0.13 -0.17" fill="none" stroke="#e5a7b4" strokeOpacity={0.42} strokeWidth={0.018} strokeLinecap="round" />
           <ellipse cx={-0.05} cy={0.0} rx={0.09} ry={0.12} fill="#fff" opacity={0.1} />
         </>
       )}
       {style === 'chiavari' && (
         <>
-          <rect x={-0.19} y={-0.18} width={0.38} height={0.38} rx={0.045} fill="#d4a93c" stroke="#8d6a14" strokeWidth={0.012} />
+          <rect x={-0.19} y={-0.18} width={0.38} height={0.38} rx={0.045} fill="url(#chair-gold)" stroke="#8d6a14" strokeWidth={0.012} />
           <rect x={-0.15} y={-0.14} width={0.3} height={0.3} rx={0.04} fill="#f6efdc" stroke="#e6d9b3" strokeWidth={0.008} />
           <path d="M-0.19 -0.2Q0 -0.34 0.19 -0.2" fill="none" stroke="#d4a93c" strokeWidth={0.035} strokeLinecap="round" />
           <path d="M-0.19 -0.2Q0 -0.34 0.19 -0.2" fill="none" stroke="#fff3b8" strokeWidth={0.01} strokeLinecap="round" opacity={0.7} />
@@ -180,8 +197,9 @@ export function Chair({ style, x, y, angle, ghost, tint, small, printFriendly = 
       )}
       {style === 'bentwood' && <><circle r={0.19} fill="#a76b3e" stroke="#5f3923" strokeWidth={0.025}/><circle r={0.12} fill="#c58d5e"/><path d="M-0.15 -0.1Q0 -0.33 0.15 -0.1" fill="none" stroke="#70452a" strokeWidth={0.035} strokeLinecap="round"/></>}
       {style === 'crossback' && <><rect x={-0.19} y={-0.18} width={0.38} height={0.38} rx={0.05} fill="#bd9362" stroke="#69492f" strokeWidth={0.018}/><path d="M-0.14 -0.14L0.14 -0.02M0.14 -0.14L-0.14 -0.02" stroke="#775337" strokeWidth={0.035}/><rect x={-0.2} y={-0.27} width={0.4} height={0.09} rx={0.04} fill="#8a6240"/></>}
-      {style === 'ghost' && <><rect x={-0.2} y={-0.2} width={0.4} height={0.42} rx={0.09} fill="#f5f0e5" stroke="#c9c0ae" strokeWidth={0.014}/><path d="M-0.2 -0.16Q0 -0.34 0.2 -0.16" fill="#fffdf7" stroke="#d8d0c1" strokeWidth={0.018}/><path d="M-0.12 -0.12V0.08M0.12 -0.12V0.08" stroke="#e3dccf" strokeWidth={0.012}/></>}
+      {style === 'ghost' && <><rect x={-0.2} y={-0.2} width={0.4} height={0.42} rx={0.09} fill="url(#chair-ivory)" stroke="#c9c0ae" strokeWidth={0.014}/><path d="M-0.2 -0.16Q0 -0.34 0.2 -0.16" fill="#fffdf7" stroke="#d8d0c1" strokeWidth={0.018}/><path d="M-0.12 -0.12V0.08M0.12 -0.12V0.08" stroke="#e3dccf" strokeWidth={0.012}/></>}
       {style === 'wishbone' && <><rect x={-0.18} y={-0.16} width={0.36} height={0.34} rx={0.06} fill="#c6a47c" stroke="#795c3d" strokeWidth={0.015}/><path d="M-0.18 -0.14Q-0.22 -0.34 0 -0.3Q0.22 -0.34 0.18 -0.14M-0.12 -0.08L0 0.02L0.12 -0.08" fill="none" stroke="#76583b" strokeWidth={0.025} strokeLinecap="round"/></>}
+      {!printFriendly && <path d="M-0.15 -0.15Q0 -0.2 0.15 -0.15" fill="none" stroke="url(#chair-light)" strokeWidth={0.035} strokeLinecap="round" pointerEvents="none" />}
       </>}
     </g>
   )

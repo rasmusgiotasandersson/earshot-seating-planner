@@ -21,9 +21,9 @@ function Planks() {
     const off = r() * len
     for (const dx of [off - len, off]) {
       const tone = PLANK_TONES[Math.floor(r() * PLANK_TONES.length)]
-      items.push(<rect key={`${i}-${dx}`} x={dx} y={i * h} width={len} height={h} fill={tone} stroke="#8a6338" strokeWidth={0.008} />)
-      // faint grain
-      items.push(<line key={`g${i}-${dx}`} x1={dx + 0.05} x2={dx + len - 0.1} y1={i * h + h * 0.4} y2={i * h + h * 0.45} stroke="#a67842" strokeOpacity={0.35} strokeWidth={0.004} />)
+      items.push(<rect key={`${i}-${dx}`} x={dx} y={i * h} width={len} height={h} fill={tone} stroke="#795533" strokeOpacity={0.52} strokeWidth={0.009} />)
+      items.push(<path key={`g${i}-${dx}`} d={`M${dx + 0.08} ${i * h + h * 0.34}Q${dx + 0.42} ${i * h + h * 0.25} ${dx + 0.78} ${i * h + h * 0.35}T${dx + 1.28} ${i * h + h * 0.32}M${dx + 0.18} ${i * h + h * 0.72}Q${dx + 0.55} ${i * h + h * 0.63} ${dx + 0.95} ${i * h + h * 0.74}`} fill="none" stroke="#6e492c" strokeOpacity={0.2} strokeWidth={0.006} />)
+      items.push(<line key={`gl${i}-${dx}`} x1={dx + 0.03} x2={dx + len - 0.03} y1={i * h + 0.012} y2={i * h + 0.012} stroke="#f3d8ad" strokeOpacity={0.45} strokeWidth={0.006} />)
     }
   }
   return (
@@ -39,6 +39,7 @@ function Checker() {
       <rect width={1.2} height={1.2} fill="#efe9dc" />
       <rect width={0.6} height={0.6} fill="#c9bfa8" />
       <rect x={0.6} y={0.6} width={0.6} height={0.6} fill="#c9bfa8" />
+      <path d="M0.6 0H1.2V0.6M0 0.6H0.6V1.2" fill="none" stroke="#fff" strokeOpacity={0.5} strokeWidth={0.018} />
       <rect width={1.2} height={1.2} fill="none" stroke="#a89f8a" strokeWidth={0.01} />
       <path d="M0.6 0V1.2M0 0.6H1.2" stroke="#a89f8a" strokeWidth={0.006} />
     </pattern>
@@ -109,11 +110,16 @@ function Marble() {
 }
 
 function Herringbone() {
-  return <pattern id="floor-herringbone" width={0.8} height={0.8} patternUnits="userSpaceOnUse" patternTransform="rotate(0)">
-    <rect width={0.8} height={0.8} fill="#b88c61" />
-    <path d="M0 0H0.38V0.38H0.8M0 0.4H0.38V0.8M0.4 0V0.38H0.8M0.4 0.8V0.42H0" fill="none" stroke="#79583d" strokeWidth={0.018} />
-    <path d="M0.03 0.03H0.35V0.35M0.43 0.43H0.75V0.75" fill="none" stroke="#e2c29a" strokeOpacity={0.55} strokeWidth={0.012} />
-  </pattern>
+  const boards: React.ReactNode[] = []
+  const shades = ['#c49a6a', '#b78959', '#d0a878', '#bd9160']
+  for (let row = -2; row < 6; row++) for (let col = -2; col < 6; col++) {
+    const x = col * 0.4, y = row * 0.4
+    boards.push(<g key={`${row}:${col}`} transform={`translate(${x} ${y})`}>
+      <path d="M0 0H0.38V0.38H0.8M0 0.4H0.38V0.8" fill={shades[(row - col + 8) % shades.length]} stroke="#79583d" strokeOpacity={0.6} strokeWidth={0.012} />
+      <path d="M0.025 0.025H0.35V0.35M0.425 0.425H0.75V0.75" fill="none" stroke="#f0d6b0" strokeOpacity={0.5} strokeWidth={0.008} />
+    </g>)
+  }
+  return <pattern id="floor-herringbone" width={1.6} height={1.6} patternUnits="userSpaceOnUse">{boards}</pattern>
 }
 
 function Terrazzo() {
@@ -155,9 +161,10 @@ export function FloorDefs() {
       <Terrazzo />
       <Sage />
       <radialGradient id="room-vignette" cx="50%" cy="45%" r="75%">
-        <stop offset="60%" stopColor="#000" stopOpacity="0" />
-        <stop offset="100%" stopColor="#000" stopOpacity="0.22" />
+        <stop offset="48%" stopColor="#fff" stopOpacity="0.08" />
+        <stop offset="100%" stopColor="#20160f" stopOpacity="0.15" />
       </radialGradient>
+      <linearGradient id="floor-light" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.2"/><stop offset="0.52" stopColor="#fff" stopOpacity="0.035"/><stop offset="1" stopColor="#24180f" stopOpacity="0.09"/></linearGradient>
     </>
   )
 }
@@ -170,6 +177,7 @@ export function Floor({ room, printFriendly = false }: { room: Room; printFriend
       {!printFriendly && <rect x={-t} y={-t} width={room.w + 2 * t} height={room.h + 2 * t} fill={wall} rx={0.08} filter="url(#soft-shadow)" />}
       {printFriendly ? <rect x={0} y={0} width={room.w} height={room.h} fill="none" stroke="#111" strokeWidth={0.025} /> : <rect x={0} y={0} width={room.w} height={room.h} fill={`url(#floor-${room.floor})`} />}
       {!printFriendly && <rect x={0} y={0} width={room.w} height={room.h} fill="url(#room-vignette)" pointerEvents="none" />}
+      {!printFriendly && <rect x={0} y={0} width={room.w} height={room.h} fill="url(#floor-light)" pointerEvents="none" />}
     </g>
   )
 }
