@@ -1,5 +1,5 @@
 # CLAUDE.md
 
-Claude Code loads these at launch, so a session starts with the process rules and the project's documents already in context. Add an `@` line here for any other top-level document every session needs.
+Claude Code loads the root `AGENTS.md` at launch. The template keeps that file's generated context synchronized with the canonical process and project documents.
 
-@.template/AGENTS.md @AGENTS.md @PROJECT.md
+@AGENTS.md

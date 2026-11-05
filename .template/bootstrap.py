@@ -52,6 +52,7 @@ def main():
     if pyproject.exists():
         pyproject.write_text(pyproject.read_text(encoding="utf-8").replace("CHANGE-ME", name), encoding="utf-8")
     need_uv()
+    subprocess.run(["uv", "run", ".template/scripts/sync_agent_context.py"], cwd=root, check=True)
     subprocess.run(["uv", "lock"], cwd=root, check=True)
     print("Done. Next: ask an agent to start. PROJECT.md holds its first task.")
 
