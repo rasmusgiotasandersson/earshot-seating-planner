@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { fitColor } from './colors'
 import { compile } from './compile'
 import { makeDemo } from './demo'
 import { computeLayout, newTable } from './geometry'
@@ -207,3 +208,27 @@ describe('free chair spots and corners', () => {
     expect(t.seatById.get(c.id)?.tableId ?? 'bar').toBe('bar')
   })
 })
+
+describe('continuous fit color scale', () => {
+  it('returns neutral gray for missing values', () => {
+    expect(fitColor(null)).toBe('#9aa0a6')
+    expect(fitColor(undefined)).toBe('#9aa0a6')
+  })
+  it('returns green for exact target match', () => {
+    expect(fitColor(0.5, 0.5)).toBe('#46b34d')
+    expect(fitColor(0.2, 0.2)).toBe('#46b34d')
+  })
+  it('returns blue for knowing too few and red for knowing too many', () => {
+    expect(fitColor(0.0, 0.5)).toBe('#3986e7')
+    expect(fitColor(1.0, 0.5)).toBe('#e44447')
+  })
+  it('interpolates smoothly for intermediate values', () => {
+    const c1 = fitColor(0.25, 0.5)
+    const c2 = fitColor(0.75, 0.5)
+    expect(c1).toMatch(/^#[0-9a-f]{6}$/)
+    expect(c2).toMatch(/^#[0-9a-f]{6}$/)
+    expect(c1).not.toBe('#3986e7')
+    expect(c1).not.toBe('#46b34d')
+  })
+})
+

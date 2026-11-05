@@ -313,7 +313,8 @@ export function PlanCanvas() {
     const g = guestById.get(guestId)!
     if (colorBy === 'fit') {
       const f = stats.fraction.get(seatId)
-      return fitColor(f === undefined ? null : Math.abs(f - (stats.target.get(seatId) ?? doc.settings.target)))
+      const t = stats.target.get(seatId) ?? doc.settings.target
+      return fitColor(f, t)
     }
     if (colorBy !== 'group') return labelColor(doc, g, colorBy, cats, range)
     return (g.groupId && groupColor.get(g.groupId)) || '#9aa0a6'
@@ -446,6 +447,11 @@ export function PlanCanvas() {
                 onPointerDown={(e) => canSwap && begin(e, { kind: 'guest', gid: guest.id, sx: e.clientX, sy: e.clientY, active: false })}
                 onPointerEnter={() => set({ hoverSeat: seat.id })} onPointerLeave={() => set({ hoverSeat: null })}
                 style={{ cursor: canSwap ? 'grab' : 'default' }}>
+                <title>
+                  {colorBy === 'fit'
+                    ? `${guest.name}: ${stats.fraction.has(seat.id) ? Math.round(stats.fraction.get(seat.id)! * 100) + '% known' : 'no one in earshot'} (target ${Math.round((stats.target.get(seat.id) ?? doc.settings.target) * 100)}%)`
+                    : guest.name}
+                </title>
                 <circle cx={ax} cy={ay} r={r} fill={color} stroke="#ffffffcc" strokeWidth={0.02} />
                 <text x={ax} y={ay + 0.045} textAnchor="middle" fontSize={kid ? 0.11 : 0.13} fontWeight={700} fill={textOn(color)} pointerEvents="none">{initials(guest.name)}</text>
                 {view.k > 26 && (
@@ -526,9 +532,11 @@ function Legend() {
   if (colorBy === 'fit')
     return (
       <div className="legend">
-        <span><i style={{ background: '#3fae6a' }} />Close to what you asked for</span>
-        <span><i style={{ background: '#e0a526' }} />Somewhat off</span>
-        <span><i style={{ background: '#d8504a' }} />Far off</span>
+        <span>Too few you know</span>
+        <span className="ramp" style={{ background: 'linear-gradient(90deg, #3986e7, #46b34d 50%, #e44447)' }} />
+        <span>Too many</span>
+        <span className="sep" />
+        <span><i style={{ background: '#46b34d' }} />Good fit</span>
       </div>
     )
   if (colorBy !== 'group') {
