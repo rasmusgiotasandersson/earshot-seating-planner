@@ -1,6 +1,6 @@
 import { compile } from './compile'
 import { computeLayout } from './geometry'
-import { uid, useStore } from './store'
+import { ARRANGEMENT_VERSION, uid, useStore } from './store'
 import type { Arrangement, Doc, Id, Layout } from './types'
 import { evaluate, optimize } from '../engine/client'
 
@@ -58,7 +58,7 @@ export async function generate() {
         useStore.setState({ draft: { seating: seatingOf(doc, layout, a) } }),
       )
       const arr: Arrangement = {
-        id: uid(), seating: seatingOf(doc, layout, r.assignment), energy: r.energy, score: scoreOf(r.energy, doc.guests.length),
+        id: uid(), version: ARRANGEMENT_VERSION, seating: seatingOf(doc, layout, r.assignment), energy: r.energy, score: scoreOf(r.energy, doc.guests.length),
         at: Date.now(), topo: layout.topo, plan: structuredClone(plan),
       }
       // developer log: the cost curve is not for end users

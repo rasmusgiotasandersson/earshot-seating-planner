@@ -7,7 +7,7 @@ export const uid = () => Math.random().toString(36).slice(2, 9)
 
 const KEY = 'table-seating-v2'
 // Bump when shipping a new app version so persisted results from the old optimizer are discarded.
-const ARRANGEMENT_VERSION = 1
+export const ARRANGEMENT_VERSION = 1
 export const EXAMPLE_ID = 'example'
 
 export function blankDoc(): Doc {
@@ -41,7 +41,16 @@ function load(): Saved {
   }
   const events = (saved?.events ?? []).filter((e) => e.id !== EXAMPLE_ID)
   const docs = { ...(saved?.docs ?? {}) }
-  for (const k of Object.keys(docs)) docs[k] = { ...docs[k], compounds: docs[k].compounds ?? [], addedSeats: docs[k].addedSeats ?? [], turned: docs[k].turned ?? {} }
+  for (const k of Object.keys(docs)) {
+    const doc = docs[k]
+    const arrangements = (doc.arrangements ?? []).filter((a) => a.version === ARRANGEMENT_VERSION)
+    docs[k] = {
+      ...doc,
+      compounds: doc.compounds ?? [], addedSeats: doc.addedSeats ?? [], turned: doc.turned ?? {},
+      arrangements,
+      currentId: arrangements.some((a) => a.id === doc.currentId) ? doc.currentId : null,
+    }
+  }
   if (saved?.arrangementVersion !== ARRANGEMENT_VERSION) {
     for (const doc of Object.values(docs)) {
       doc.arrangements = []
@@ -176,9 +185,19 @@ export const useStore = create<Store>((set, get) => {
       commit(future[0], { past: [...past, doc], future: future.slice(1) })
     },
     openEvent: (id) => {
-      const doc = get().docs[id]
-      if (!doc) return
-      set({ currentId: id, doc, past: [], future: [], selTables: [], selDecor: null, viewId: null, draft: null, run: emptyRun, highlight: null, colorBy: 'group' })
+      const stored = get().docs[id]
+      if (!stored) return
+      const arrangements = stored.arrangements.filter((a) => a.version === ARRANGEMENT_VERSION)
+      const doc = arrangements.length === stored.arrangements.length ? stored : {
+        ...stored,
+        arrangements,
+        currentId: arrangements.some((a) => a.id === stored.currentId) ? stored.currentId : null,
+      }
+      set({
+        currentId: id, doc, docs: doc === stored ? get().docs : { ...get().docs, [id]: doc },
+        past: [], future: [], selTables: [], selDecor: null, viewId: null, draft: null,
+        run: emptyRun, highlight: null, colorBy: 'group',
+      })
     },
     goHome: () => set({ currentId: null }),
     createEvent: () => {

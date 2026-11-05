@@ -154,6 +154,8 @@ export interface PlanSnapshot {
 
 export interface Arrangement {
   id: Id
+  /** Optimizer/app version that produced this result. */
+  version?: number
   /** guest id -> seat id */
   seating: Record<Id, Id>
   energy: number
