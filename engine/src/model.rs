@@ -6,6 +6,10 @@
 use crate::problem::{Kind, Problem, Scope, Values};
 
 pub const NONE: usize = usize::MAX;
+/// Cost of leaving a guest's potential earshot seats empty.
+const EMPTY_EARSHOT_PENALTY: f64 = 1.0;
+/// Cost of uneven guest counts across table clusters.
+const TABLE_BALANCE_PENALTY: f64 = 12.0;
 
 pub struct CRule {
     pub kind: Kind,
@@ -22,6 +26,8 @@ pub struct Model {
     knows: Vec<bool>,
     pub near: Vec<Vec<(usize, f64)>>,
     pub mates: Vec<Vec<usize>>,
+    pub table_seats: Vec<Vec<usize>>,
+    pub seat_table: Vec<usize>,
     pub links: Vec<(usize, usize)>,
     pub link_set: Vec<Vec<usize>>,
     pub partner: Vec<usize>,
@@ -92,15 +98,24 @@ impl Model {
             partner[b] = a;
         }
         let mut mates = vec![Vec::new(); s];
+        let mut table_seats = Vec::new();
+        let mut seat_table = vec![NONE; s];
         if !p.table_of.is_empty() {
             if p.table_of.len() != s {
                 return Err("table_of must have one entry per seat".into());
             }
-            for i in 0..s {
-                for j in 0..s {
-                    if i != j && p.table_of[i] == p.table_of[j] {
-                        mates[i].push(j);
-                    }
+            let mut table_ids = p.table_of.clone();
+            table_ids.sort_unstable();
+            table_ids.dedup();
+            table_seats.resize_with(table_ids.len(), Vec::new);
+            for (seat, &id) in p.table_of.iter().enumerate() {
+                let table = table_ids.binary_search(&id).expect("table id came from table_of");
+                seat_table[seat] = table;
+                table_seats[table].push(seat);
+            }
+            for seats in &table_seats {
+                for &i in seats {
+                    mates[i].extend(seats.iter().copied().filter(|&j| j != i));
                 }
             }
         }
@@ -151,6 +166,8 @@ impl Model {
             knows,
             near,
             mates,
+            table_seats,
+            seat_table,
             links: p.links.clone(),
             link_set,
             partner,
@@ -297,11 +314,46 @@ impl Model {
         let mut buf = [0.0f64; 16];
         if self.rules.len() <= 16 {
             let k = self.seat_parts(st, seat, &mut buf[..self.rules.len()]);
-            return k + buf[..self.rules.len()].iter().sum::<f64>();
+            return k + self.empty_earshot_term(st, seat) + self.table_balance_term(st, seat) + buf[..self.rules.len()].iter().sum::<f64>();
         }
         let mut v = vec![0.0; self.rules.len()];
         let k = self.seat_parts(st, seat, &mut v);
-        k + v.iter().sum::<f64>()
+        k + self.empty_earshot_term(st, seat) + self.table_balance_term(st, seat) + v.iter().sum::<f64>()
+    }
+
+    /// Penalize missing earshot capacity, more strongly when several potential neighbors are absent.
+    pub fn empty_earshot_term(&self, st: &State, seat: usize) -> f64 {
+        let mut total = 0.0;
+        let mut empty = 0.0;
+        for &(neighbor, weight) in &self.near[seat] {
+            total += weight;
+            if st.person_at[neighbor] >= self.n {
+                empty += weight;
+            }
+        }
+        if total == 0.0 {
+            return 0.0;
+        }
+        let missing_fraction = empty / total;
+        if st.person_at[seat] >= self.n {
+            // Empty chairs beside one another concentrate the lost earshot capacity.
+            EMPTY_EARSHOT_PENALTY * missing_fraction * missing_fraction
+        } else {
+            EMPTY_EARSHOT_PENALTY * (missing_fraction + missing_fraction * missing_fraction)
+        }
+    }
+
+    /// Penalize table clusters whose guest count differs from their proportional share.
+    pub fn table_balance_term(&self, st: &State, seat: usize) -> f64 {
+        let table = self.seat_table[seat];
+        if table == NONE || self.s == 0 {
+            return 0.0;
+        }
+        let seats = &self.table_seats[table];
+        let occupied = seats.iter().filter(|&&i| st.person_at[i] < self.n).count() as f64;
+        let expected = self.n as f64 * seats.len() as f64 / self.s as f64;
+        let diff = occupied - expected;
+        TABLE_BALANCE_PENALTY * diff * diff / seats.len() as f64
     }
 
     pub fn energy(&self, st: &State) -> f64 {

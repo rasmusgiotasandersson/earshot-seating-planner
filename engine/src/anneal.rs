@@ -43,6 +43,8 @@ impl Rng {
 pub struct Report {
     pub energy: f64,
     pub knowledge: f64,
+    pub empty_earshot_penalty: f64,
+    pub table_balance_penalty: f64,
     pub rules: Vec<f64>,
     /// Known fraction per seat, -1 where the seat is empty or has nobody in earshot.
     pub seat_fraction: Vec<f64>,
@@ -352,23 +354,24 @@ impl Annealer {
     fn collect_affected(&mut self, seats: &[usize], out: &mut Vec<usize>) {
         self.epoch = self.epoch.wrapping_add(1);
         out.clear();
+        let mut candidates = Vec::new();
         for &s in seats {
-            let mut push = |x: usize, this: &mut Annealer| {
-                if this.stamp[x] != this.epoch {
-                    this.stamp[x] = this.epoch;
-                    out.push(x);
-                }
-            };
-            push(s, self);
+            candidates.push(s);
             for k in 0..self.m.near[s].len() {
-                let j = self.m.near[s][k].0;
-                push(j, self);
+                candidates.push(self.m.near[s][k].0);
+            }
+            let table = self.m.seat_table[s];
+            if table != NONE {
+                candidates.extend_from_slice(&self.m.table_seats[table]);
             }
             if self.m.has_table_rule {
-                for k in 0..self.m.mates[s].len() {
-                    let j = self.m.mates[s][k];
-                    push(j, self);
-                }
+                candidates.extend_from_slice(&self.m.mates[s]);
+            }
+        }
+        for x in candidates {
+            if self.stamp[x] != self.epoch {
+                self.stamp[x] = self.epoch;
+                out.push(x);
             }
         }
     }
@@ -457,10 +460,14 @@ impl Annealer {
         let m = &self.m;
         let mut rules = vec![0.0; m.rules.len()];
         let mut knowledge = 0.0;
+        let mut empty_earshot_penalty = 0.0;
+        let mut table_balance_penalty = 0.0;
         let mut seat_fraction = vec![-1.0; m.s];
         let (mut dev, mut frac, mut cnt) = (0.0, 0.0, 0usize);
         for seat in 0..m.s {
             knowledge += m.seat_parts(st, seat, &mut rules);
+            empty_earshot_penalty += m.empty_earshot_term(st, seat);
+            table_balance_penalty += m.table_balance_term(st, seat);
             if let Some(f) = m.known_fraction(st, seat) {
                 seat_fraction[seat] = f;
                 dev += (f - m.target_for(st.person_at[seat], seat)).abs();
@@ -491,8 +498,10 @@ impl Annealer {
         Report {
             family_met,
             family_total,
-            energy: knowledge + rules.iter().sum::<f64>(),
+            energy: knowledge + empty_earshot_penalty + table_balance_penalty + rules.iter().sum::<f64>(),
             knowledge,
+            empty_earshot_penalty,
+            table_balance_penalty,
             rules,
             seat_fraction,
             mean_deviation: if cnt > 0 { dev / cnt as f64 } else { 0.0 },

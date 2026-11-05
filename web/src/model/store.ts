@@ -6,6 +6,8 @@ import type { Doc, EventMeta, Id, Step } from './types'
 export const uid = () => Math.random().toString(36).slice(2, 9)
 
 const KEY = 'table-seating-v2'
+// Bump when shipping a new app version so persisted results from the old optimizer are discarded.
+const ARRANGEMENT_VERSION = 1
 export const EXAMPLE_ID = 'example'
 
 export function blankDoc(): Doc {
@@ -22,10 +24,11 @@ interface Saved {
   events: EventMeta[]
   docs: Record<Id, Doc>
   currentId: Id | null
+  arrangementVersion?: number
 }
 
 function exampleMeta(updated = 0): EventMeta {
-  return { id: EXAMPLE_ID, title: 'Example: Four franchises at one wedding', example: true, updated, step: 'seating' }
+  return { id: EXAMPLE_ID, title: 'Example', example: true, updated, step: 'seating' }
 }
 
 function load(): Saved {
@@ -39,13 +42,27 @@ function load(): Saved {
   const events = (saved?.events ?? []).filter((e) => e.id !== EXAMPLE_ID)
   const docs = { ...(saved?.docs ?? {}) }
   for (const k of Object.keys(docs)) docs[k] = { ...docs[k], compounds: docs[k].compounds ?? [], addedSeats: docs[k].addedSeats ?? [], turned: docs[k].turned ?? {} }
+  if (saved?.arrangementVersion !== ARRANGEMENT_VERSION) {
+    for (const doc of Object.values(docs)) {
+      doc.arrangements = []
+      doc.currentId = null
+    }
+  }
   // The example always shows the current demo data; only generated arrangements are kept.
   const old = docs[EXAMPLE_ID]
   const demo = makeDemo()
   const topo = computeLayout(demo).topo
   const kept = (old?.arrangements ?? []).filter((a) => a.topo === topo)
   docs[EXAMPLE_ID] = { ...demo, arrangements: kept, currentId: kept.some((a) => a.id === old?.currentId) ? old!.currentId : null }
-  return { events: [exampleMeta(), ...events], docs, currentId: null }
+  const loaded = { events: [exampleMeta(), ...events], docs, currentId: null }
+  if (saved?.arrangementVersion !== ARRANGEMENT_VERSION) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ ...loaded, arrangementVersion: ARRANGEMENT_VERSION } satisfies Saved))
+    } catch {
+      /* storage unavailable: stale results are still ignored in memory */
+    }
+  }
+  return loaded
 }
 
 export interface Draft {
@@ -209,7 +226,7 @@ useStore.subscribe((s, prev) => {
   timer = window.setTimeout(() => {
     try {
       const { events, docs } = useStore.getState()
-      localStorage.setItem(KEY, JSON.stringify({ events, docs, currentId: null } satisfies Saved))
+      localStorage.setItem(KEY, JSON.stringify({ events, docs, currentId: null, arrangementVersion: ARRANGEMENT_VERSION } satisfies Saved))
     } catch {
       /* storage full or unavailable: the plan still works, it just won't persist */
     }

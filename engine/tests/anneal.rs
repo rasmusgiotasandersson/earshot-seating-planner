@@ -107,6 +107,31 @@ fn evaluate_handles_unseated_guests() {
 }
 
 #[test]
+fn empty_seats_are_balanced_across_tables() {
+    let p = problem(&[12], 4, 4, 0.5);
+    let balanced: Vec<i32> = (0..4).flat_map(|t| (0..3).map(move |s| (t * 4 + s) as i32)).collect();
+    let clustered: Vec<i32> = (0..12).collect();
+    let balanced = Annealer::evaluate(&p, &balanced).unwrap();
+    let clustered = Annealer::evaluate(&p, &clustered).unwrap();
+    assert!(balanced.table_balance_penalty < clustered.table_balance_penalty);
+    assert!(clustered.empty_earshot_penalty > 0.0, "empty chairs should count other empty chairs in earshot");
+    assert!(balanced.energy < clustered.energy, "{} vs {}", balanced.energy, clustered.energy);
+}
+
+#[test]
+fn optimiser_does_not_leave_a_nearly_empty_table() {
+    let p = problem(&[12], 4, 4, 0.5);
+    let a = run(&p, 42);
+    let mut occupied = vec![0; 4];
+    for &seat in &a.best.seat_of[..12] {
+        occupied[seat / 4] += 1;
+    }
+    let min = *occupied.iter().min().unwrap();
+    let max = *occupied.iter().max().unwrap();
+    assert!(max - min <= 1, "guest counts by table: {occupied:?}");
+}
+
+#[test]
 fn children_sit_next_to_a_parent() {
     let mut p = problem(&[6, 6, 6, 6], 4, 7, 0.5);
     // person 0 is a parent in couple (0, 6); child 12 must sit next to 0 or 6; child 18 next to 1 (a single)

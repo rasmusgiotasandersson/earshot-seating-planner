@@ -3,6 +3,8 @@ import type { FromWorker } from './worker'
 export interface Report {
   energy: number
   knowledge: number
+  empty_earshot_penalty: number
+  table_balance_penalty: number
   rules: number[]
   seat_fraction: number[]
   mean_deviation: number

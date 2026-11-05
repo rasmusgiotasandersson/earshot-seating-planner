@@ -16,14 +16,31 @@ describe('who knows whom', () => {
     expect(k[idx(d, 'Harry Potter')][idx(d, 'Luna Lovegood')]).toBe(true)
     expect(k[idx(d, 'Harry Potter')][idx(d, 'Frodo Baggins')]).toBe(false)
   })
-  it('group, person-group and person-person exceptions apply, most specific last', () => {
-    expect(k[idx(d, 'Mickey Mouse')][idx(d, 'Harry Potter')]).toBe(true) // person-group
-    expect(k[idx(d, 'Goofy')][idx(d, 'Luke Skywalker')]).toBe(true) // group-group
+  it('person-person exceptions apply over the group defaults', () => {
+    expect(k[idx(d, 'Gandalf')][idx(d, 'Albus Dumbledore')]).toBe(true)
+    expect(k[idx(d, 'Gandalf')][idx(d, 'Yoda')]).toBe(true)
     expect(k[idx(d, 'Boba Fett')][idx(d, 'Yoda')]).toBe(false) // person-person breaks group default
     expect(k[idx(d, 'Han Solo')][idx(d, 'Emperor Palpatine')]).toBe(false)
   })
   it('is symmetric', () => {
     for (let i = 0; i < k.length; i++) for (let j = 0; j < k.length; j++) expect(k[i][j]).toBe(k[j][i])
+  })
+  it('keeps villains in separate worlds and does not make unrelated franchises acquaintances', () => {
+    expect(k[idx(d, 'Maleficent')][idx(d, 'Cruella de Vil')]).toBe(false)
+    expect(k[idx(d, 'Cruella de Vil')][idx(d, 'Ursula')]).toBe(false)
+    expect(k[idx(d, 'Jafar')][idx(d, 'Loki')]).toBe(false)
+    expect(k[idx(d, 'Peter Parker')][idx(d, 'Cogsworth')]).toBe(false)
+  })
+})
+
+describe('demo', () => {
+  it('has room for about 100 guests and gives alignment a strong match weight', () => {
+    const d = makeDemo()
+    expect(d.guests).toHaveLength(102)
+    expect(d.tables).toHaveLength(11)
+    expect(computeLayout(d).seats.length).toBeGreaterThanOrEqual(d.guests.length)
+    const alignment = d.rules.find((r) => d.labels.find((l) => l.id === r.labelId)?.name === 'Alignment')
+    expect(alignment?.weight).toBeGreaterThan(1)
   })
 })
 
@@ -129,7 +146,7 @@ describe('compile', () => {
     expect(p.allowed[mickey].sort()).toEqual(table0.sort())
     expect(p.allowed[minnie].sort()).toEqual(table0.sort())
     expect(p.allowed[luke].some((s: number) => table0.includes(s))).toBe(false)
-    expect(p.couples.length).toBe(7)
+    expect(p.couples.length).toBe(11)
   })
 })
 
