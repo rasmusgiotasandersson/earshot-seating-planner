@@ -1,7 +1,7 @@
 import { useLayout } from '../model/derive'
 import { chairTotal, snapToWall, newTable, resizeForSeats } from '../model/geometry'
 import { uid, useReadOnly, useStore } from '../model/store'
-import type { ChairStyle, DecorKind, FloorStyle, Table, TableKind, TableStyle } from '../model/types'
+import type { ChairStyle, DecorKind, FloorStyle, SurfaceColor, Table, TableKind, TableStyle } from '../model/types'
 import { FLOORS } from '../plan/Floor'
 import { CHAIR_STYLES, TABLE_STYLES } from '../plan/Furniture'
 import { Field, Num, Section } from '../panels/ui'
@@ -19,6 +19,9 @@ const DECOR: { kind: DecorKind; name: string; w: number; h: number }[] = [
   { kind: 'rug', name: 'Rug', w: 3, h: 2 },
   { kind: 'pillar', name: 'Pillar', w: 0.6, h: 0.6 },
   { kind: 'plant', name: 'Plant', w: 0.8, h: 0.8 },
+]
+const SURFACE_COLORS: { id: SurfaceColor; label: string }[] = [
+  { id: 'natural', label: 'Natural' }, { id: 'blue', label: 'Blue' }, { id: 'green', label: 'Green' }, { id: 'rose', label: 'Rose' }, { id: 'slate', label: 'Slate' },
 ]
 
 export function StepFloor() {
@@ -162,6 +165,11 @@ export function StepFloor() {
               {FLOORS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
             </select>
           </Field>
+          <Field label="Floor color">
+            <select value={room.floorColor ?? 'natural'} onChange={(e) => update((d) => { d.room.floorColor = e.target.value as SurfaceColor })}>
+              {SURFACE_COLORS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </Field>
           <div className="grid2">
             <Field label="Tables">
               <select value={room.tableStyle} onChange={(e) => update((d) => { d.room.tableStyle = e.target.value as TableStyle })}>
@@ -174,13 +182,27 @@ export function StepFloor() {
               </select>
             </Field>
           </div>
+          <div className="grid2">
+            <Field label="Table color">
+              <select value={room.tableColor ?? 'natural'} onChange={(e) => update((d) => { d.room.tableColor = e.target.value as SurfaceColor })}>
+                {SURFACE_COLORS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Chair color">
+              <select value={room.chairColor ?? 'natural'} onChange={(e) => update((d) => { d.room.chairColor = e.target.value as SurfaceColor })}>
+                {SURFACE_COLORS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </Field>
+          </div>
           <div className="row checks">
             <Field label="Table decorations">
               <select value={room.tableDecor ?? (room.centerpieces ? 'flowers' : 'none')} onChange={(e) => update((d) => { d.room.tableDecor = e.target.value as typeof d.room.tableDecor; delete d.room.centerpieces })}>
                 <option value="none">None</option>
                 <option value="flowers">Flowers in a vase</option>
                 <option value="candles">Candles</option>
+                <option value="lamp">Table lamp</option>
                 <option value="bread">Bread baskets</option>
+                <option value="water">Water carafe</option>
               </select>
             </Field>
             <label><input type="checkbox" checked={room.placeSettings} onChange={(e) => update((d) => { d.room.placeSettings = e.target.checked })} /> Place settings</label>

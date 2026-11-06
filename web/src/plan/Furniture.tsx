@@ -117,6 +117,7 @@ export function TableBody({ t, room, selected, reserved, printFriendly = false }
       {style === 'dark' && <Shape t={t} inset={0.04} fill="none" stroke="#ffffff22" strokeWidth={0.01} />}
       {(style === 'blush' || style === 'sage') && <Shape t={t} inset={0.07} fill="none" stroke={style === 'blush' ? '#d4aaa0' : '#a9b8a8'} strokeWidth={0.012} />}
       {(style === 'linen' || style === 'blush' || style === 'sage') && <Shape t={t} fill="url(#linen-weave)" />}
+      {room.tableColor && room.tableColor !== 'natural' && <Shape t={t} fill={SURFACE_TINTS[room.tableColor]} opacity={0.2} style={{ mixBlendMode: 'multiply' }} />}
       <Shape t={t} fill="url(#tbl-light)" />
       <Shape t={t} inset={0.008} fill="none" stroke="#30271f" strokeOpacity={0.78} strokeWidth={0.018} />
       <Shape t={t} inset={0.025} fill="none" stroke="#ffffff" strokeOpacity={0.33} strokeWidth={0.008} />
@@ -150,14 +151,27 @@ function TableDecoration({ t, d, kind }: { t: Table; d: ReturnType<typeof tableD
         <rect x="0.04" y="-0.3" width="0.09" height="0.32" rx="0.02" fill="#fff4d8" stroke="#c8b994" strokeWidth="0.012" />
         <path d="M-0.085-0.24Q-0.14-0.32-0.085-0.37Q-0.03-0.32-0.085-0.24M0.085-0.31Q0.03-0.39 0.085-0.44Q0.14-0.39 0.085-0.31" fill="#e9a94c" />
       </>}
+      {kind === 'lamp' && <>
+        <ellipse cy="0.08" rx="0.2" ry="0.07" fill="#9c8a6f" stroke="#625542" strokeWidth="0.018" />
+        <path d="M-0.13-0.12Q0-0.28 0.13-0.12L0.08 0.02H-0.08Z" fill="#f5e8c9" stroke="#988464" strokeWidth="0.016" />
+        <path d="M-0.07 0.01V0.07M0.07 0.01V0.07" stroke="#7a6343" strokeWidth="0.018" />
+        <circle cy="-0.1" r="0.045" fill="#f4c76e" opacity="0.72" />
+      </>}
       {kind === 'bread' && <>
         <ellipse rx="0.28" ry="0.19" fill="#b89463" stroke="#785c3b" strokeWidth="0.025" />
         <ellipse rx="0.22" ry="0.13" fill="#d8bc8f" stroke="#f0dfbd" strokeWidth="0.018" />
         <path d="M-0.13 0.02Q-0.16-0.06-0.1-0.1Q-0.03-0.14 0-0.04Q0.06-0.14 0.13-0.1Q0.2-0.04 0.13 0.04" fill="#c99151" stroke="#9b6d3e" strokeWidth="0.012" />
       </>}
+      {kind === 'water' && <>
+        <path d="M-0.1-0.25H0.1L0.08-0.14Q0.21-0.05 0.17 0.14Q0.14 0.24 0 0.24Q-0.14 0.24-0.17 0.14Q-0.21-0.05-0.08-0.14Z" fill="#d9edf0" fillOpacity="0.8" stroke="#718b91" strokeWidth="0.018" />
+        <path d="M-0.14 0.05Q0 0.09 0.14 0.05" fill="none" stroke="#82b7c4" strokeWidth="0.035" />
+        <path d="M-0.08-0.25V-0.32H0.08V-0.25" fill="none" stroke="#718b91" strokeWidth="0.018" />
+      </>}
     </g>
   })}</g>
 }
+
+export const SURFACE_TINTS = { natural: 'transparent', blue: '#6c9ecb', green: '#7da783', rose: '#d88991', slate: '#73808d' }
 
 /** A plate and cutlery at a chair, on the table side. */
 export function PlaceSetting({ x, y, angle }: { x: number; y: number; angle: number }) {
@@ -175,7 +189,7 @@ export function PlaceSetting({ x, y, angle }: { x: number; y: number; angle: num
   )
 }
 
-export function Chair({ style, x, y, angle, ghost, tint, small, printFriendly = false }: { style: ChairStyle; x: number; y: number; angle: number; ghost?: boolean; tint?: string; small?: boolean; printFriendly?: boolean }) {
+export function Chair({ style, x, y, angle, ghost, tint, color = 'natural', small, printFriendly = false }: { style: ChairStyle; x: number; y: number; angle: number; ghost?: boolean; tint?: string; color?: keyof typeof SURFACE_TINTS; small?: boolean; printFriendly?: boolean }) {
   const deg = (angle * 180) / Math.PI + 90
   return (
     <g transform={`translate(${x} ${y}) rotate(${deg}) scale(${small ? 0.72 : 1})`} opacity={ghost ? 0.22 : 1} filter={ghost ? undefined : 'url(#chair-shadow)'}>
@@ -214,6 +228,7 @@ export function Chair({ style, x, y, angle, ghost, tint, small, printFriendly = 
       {style === 'crossback' && <><rect x={-0.19} y={-0.18} width={0.38} height={0.38} rx={0.05} fill="#bd9362" stroke="#69492f" strokeWidth={0.018}/><path d="M-0.14 -0.14L0.14 -0.02M0.14 -0.14L-0.14 -0.02" stroke="#775337" strokeWidth={0.035}/><rect x={-0.2} y={-0.27} width={0.4} height={0.09} rx={0.04} fill="#8a6240"/></>}
       {style === 'ghost' && <><rect x={-0.2} y={-0.2} width={0.4} height={0.42} rx={0.09} fill="url(#chair-ivory)" stroke="#c9c0ae" strokeWidth={0.014}/><path d="M-0.2 -0.16Q0 -0.34 0.2 -0.16" fill="#fffdf7" stroke="#d8d0c1" strokeWidth={0.018}/><path d="M-0.12 -0.12V0.08M0.12 -0.12V0.08" stroke="#e3dccf" strokeWidth={0.012}/></>}
       {style === 'wishbone' && <><rect x={-0.18} y={-0.16} width={0.36} height={0.34} rx={0.06} fill="#c6a47c" stroke="#795c3d" strokeWidth={0.015}/><path d="M-0.18 -0.14Q-0.22 -0.34 0 -0.3Q0.22 -0.34 0.18 -0.14M-0.12 -0.08L0 0.02L0.12 -0.08" fill="none" stroke="#76583b" strokeWidth={0.025} strokeLinecap="round"/></>}
+      {color !== 'natural' && <rect x={-0.17} y={-0.16} width={0.34} height={0.31} rx={0.06} fill={SURFACE_TINTS[color]} opacity={0.24} style={{ mixBlendMode: 'multiply' }} pointerEvents="none" />}
       {!printFriendly && <path d="M-0.15 -0.15Q0 -0.2 0.15 -0.15" fill="none" stroke="url(#chair-light)" strokeWidth={0.035} strokeLinecap="round" pointerEvents="none" />}
       </>}
     </g>

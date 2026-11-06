@@ -258,8 +258,11 @@ export function Floor({ room, printFriendly = false }: { room: Room; printFriend
     <g>
       {!printFriendly && <rect x={-t} y={-t} width={room.w + 2 * t} height={room.h + 2 * t} fill={wall} rx={0.08} filter="url(#soft-shadow)" />}
       {printFriendly ? <rect x={0} y={0} width={room.w} height={room.h} fill="none" stroke="#111" strokeWidth={0.025} /> : <rect x={0} y={0} width={room.w} height={room.h} fill={`url(#floor-${room.floor})`} />}
+      {!printFriendly && room.floorColor && room.floorColor !== 'natural' && <rect x={0} y={0} width={room.w} height={room.h} fill={SURFACE_TINTS[room.floorColor]} opacity={0.16} style={{ mixBlendMode: 'multiply' }} pointerEvents="none" />}
       {!printFriendly && <rect x={0} y={0} width={room.w} height={room.h} fill="url(#room-vignette)" pointerEvents="none" />}
       {!printFriendly && <rect x={0} y={0} width={room.w} height={room.h} fill="url(#floor-light)" pointerEvents="none" />}
     </g>
   )
 }
+
+const SURFACE_TINTS = { natural: 'transparent', blue: '#6c9ecb', green: '#7da783', rose: '#d88991', slate: '#73808d' }

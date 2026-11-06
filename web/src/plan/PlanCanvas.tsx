@@ -395,13 +395,13 @@ export function PlanCanvas() {
 
           {!printFriendly && doc.room.placeSettings && layout.seats.map((s) => <PlaceSetting key={s.id} x={s.x} y={s.y} angle={s.angle} />)}
 
-          {!printFriendly && floorMode && showSpare && layout.removed.map((r, i) => <Chair key={i} style={doc.room.chairStyle} x={r.x} y={r.y} angle={0} ghost />)}
+          {!printFriendly && floorMode && showSpare && layout.removed.map((r, i) => <Chair key={i} style={doc.room.chairStyle} x={r.x} y={r.y} angle={0} color={doc.room.chairColor ?? 'natural'} ghost />)}
           {!printFriendly && (floorMode || rulesMode) && layout.spare.map((sp) => (
             <g key={sp.id} className={showSpare ? 'spare-spot all' : 'spare-spot'} onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => { if (editing && e.button === 0) { e.stopPropagation(); update((d) => setSeatPresent(d, sp, true)) } }}
               onContextMenu={(e) => menuAt(e, { t: 'seat', id: sp.id, spare: true })} style={{ cursor: editing ? 'copy' : 'default' }}>
               <title>{editing ? 'Free spot: click to add a chair, right-click for more' : 'No chair here'}</title>
-              <Chair style={doc.room.chairStyle} x={sp.x} y={sp.y} angle={sp.angle} ghost />
+              <Chair style={doc.room.chairStyle} x={sp.x} y={sp.y} angle={sp.angle} color={doc.room.chairColor ?? 'natural'} ghost />
               <circle cx={sp.x} cy={sp.y} r={0.3} fill="#5b8def26" stroke="#5b8def" strokeWidth={0.045} strokeDasharray="0.09 0.07" />
             </g>
           ))}
@@ -442,7 +442,7 @@ export function PlanCanvas() {
                 onPointerEnter={() => set({ hoverSeat: s.id })} onPointerLeave={() => set({ hoverSeat: null })}
                 style={{ cursor: menus ? 'pointer' : undefined }}>
                 {menus && <title>{hint(seatLabel(doc, s.id), s.id)}</title>}
-                <Chair style={doc.room.chairStyle} x={s.x} y={s.y} angle={s.angle} small={kid} printFriendly={printFriendly} />
+                <Chair style={doc.room.chairStyle} x={s.x} y={s.y} angle={s.angle} color={doc.room.chairColor ?? 'natural'} small={kid} printFriendly={printFriendly} />
                 {!printFriendly && <circle cx={s.x} cy={s.y} r={0.27} fill="transparent" />}
                 {!printFriendly && menus && (notes.get(s.id)?.length ?? 0) > 0 && <circle cx={s.x} cy={s.y} r={0.24} fill="#e0a526" opacity={0.5} />}
                 {!printFriendly && menuSeat === s.id && <circle cx={s.x} cy={s.y} r={0.3} fill="none" stroke="#5b8def" strokeWidth={0.05} />}
