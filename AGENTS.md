@@ -7,6 +7,7 @@ Process rules — how to work here — live in the template folder: [.template/A
 Rules that apply to this project only and add to the template's. Keep process in `.template/`; keep substance in `PROJECT.md` and its documents.
 
 - When shipping a new app version, bump `ARRANGEMENT_VERSION` in `web/src/model/store.ts`; the app clears saved generated arrangements while preserving event plans.
+- When generating or editing graphics, inspect the rendered result at its intended size and in context, then refine it based on what is actually visible; don't rely on the first iteration or on the source code alone.
 
 <!-- BEGIN GENERATED AGENT CONTEXT -->
 ## Preloaded project context
