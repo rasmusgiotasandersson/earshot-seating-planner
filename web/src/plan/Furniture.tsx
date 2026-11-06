@@ -123,27 +123,40 @@ export function TableBody({ t, room, selected, reserved, printFriendly = false }
       <Shape t={t} fill="url(#gloss)" />
       {reserved && <Shape t={t} fill="#e0a52622" stroke="#e0a526" strokeWidth={0.05} strokeDasharray="0.1 0.07" />}
       {selected && <Shape t={t} fill="none" stroke="#5b8def" strokeWidth={0.05} strokeDasharray="0.12 0.08" />}
-      {room.centerpieces && <Centerpiece t={t} d={d} />}
+      <TableDecoration t={t} d={d} kind={room.tableDecor ?? (room.centerpieces ? 'flowers' : 'none')} />
       </>}
     </g>
   )
 }
 
-function Centerpiece({ t, d }: { t: Table; d: ReturnType<typeof tableDims> }) {
-  const flower = (x: number, y: number, k: number) => (
-    <g key={k} transform={`translate(${x} ${y})`}>
-      <circle r={0.09} fill="#3f7d4f" opacity={0.9} />
-      {[0, 72, 144, 216, 288].map((a) => (
-        <circle key={a} cx={0.06 * Math.cos((a * Math.PI) / 180)} cy={0.06 * Math.sin((a * Math.PI) / 180)} r={0.05} fill={k % 2 ? '#e97f8e' : '#f2c3a0'} />
-      ))}
-      <circle r={0.035} fill="#f6e27a" />
+function TableDecoration({ t, d, kind }: { t: Table; d: ReturnType<typeof tableDims>; kind: string }) {
+  if (kind === 'none') return null
+  const count = Math.max(1, Math.floor(d.w / 2.2))
+  const positions = t.kind === 'rect'
+    ? Array.from({ length: count }, (_, i) => -d.w / 2 + ((i + 0.5) * d.w) / count)
+    : [0]
+  return <g>{positions.map((x, i) => {
+    const y = t.kind === 'half' ? -d.r * 0.4 : 0
+    return <g key={i} transform={`translate(${x} ${y})`}>
+      {kind === 'flowers' && <>
+        <ellipse cy="0.07" rx="0.17" ry="0.08" fill="#b6a78e" stroke="#756b5b" strokeWidth="0.018" />
+        <path d="M-0.1 0.04L-0.07-0.18M0 0.04L0.02-0.23M0.1 0.04L0.08-0.16" stroke="#52714b" strokeWidth="0.018" />
+        <path d="M-0.07-0.14Q-0.25-0.32-0.16-0.4Q-0.02-0.43-0.02-0.2M0.02-0.19Q0.1-0.43 0.24-0.36Q0.3-0.25 0.06-0.12" fill="#d7b7a1" stroke="#9d766d" strokeWidth="0.018" />
+        <circle cx="0.01" cy="-0.29" r="0.11" fill="#e5c6ab" stroke="#a98570" strokeWidth="0.016" />
+      </>}
+      {kind === 'candles' && <>
+        <ellipse cy="0.05" rx="0.22" ry="0.1" fill="#c9b894" stroke="#8a7e68" strokeWidth="0.018" />
+        <rect x="-0.13" y="-0.23" width="0.09" height="0.25" rx="0.02" fill="#fff4d8" stroke="#c8b994" strokeWidth="0.012" />
+        <rect x="0.04" y="-0.3" width="0.09" height="0.32" rx="0.02" fill="#fff4d8" stroke="#c8b994" strokeWidth="0.012" />
+        <path d="M-0.085-0.24Q-0.14-0.32-0.085-0.37Q-0.03-0.32-0.085-0.24M0.085-0.31Q0.03-0.39 0.085-0.44Q0.14-0.39 0.085-0.31" fill="#e9a94c" />
+      </>}
+      {kind === 'bread' && <>
+        <ellipse rx="0.28" ry="0.19" fill="#b89463" stroke="#785c3b" strokeWidth="0.025" />
+        <ellipse rx="0.22" ry="0.13" fill="#d8bc8f" stroke="#f0dfbd" strokeWidth="0.018" />
+        <path d="M-0.13 0.02Q-0.16-0.06-0.1-0.1Q-0.03-0.14 0-0.04Q0.06-0.14 0.13-0.1Q0.2-0.04 0.13 0.04" fill="#c99151" stroke="#9b6d3e" strokeWidth="0.012" />
+      </>}
     </g>
-  )
-  if (t.kind === 'rect') {
-    const count = Math.max(1, Math.floor(d.w / 1.3))
-    return <g>{Array.from({ length: count }, (_, i) => flower(-d.w / 2 + ((i + 0.5) * d.w) / count, 0, i))}</g>
-  }
-  return <g>{flower(0, t.kind === 'half' ? -d.r * 0.4 : 0, 0)}</g>
+  })}</g>
 }
 
 /** A plate and cutlery at a chair, on the table side. */

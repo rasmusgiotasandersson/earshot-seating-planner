@@ -7,7 +7,7 @@ export const uid = () => Math.random().toString(36).slice(2, 9)
 
 const KEY = 'table-seating-v2'
 // Bump when shipping a new app version so persisted results from the old optimizer are discarded.
-export const ARRANGEMENT_VERSION = 1
+export const ARRANGEMENT_VERSION = 2
 export const EXAMPLE_ID = 'example'
 
 export function blankDoc(): Doc {

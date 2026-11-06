@@ -115,6 +115,7 @@ export interface Decor {
 export type FloorStyle = 'planks' | 'checker' | 'tiles' | 'carpet' | 'concrete' | 'marble' | 'herringbone' | 'terrazzo' | 'sage'
 export type TableStyle = 'linen' | 'wood' | 'dark' | 'marble' | 'walnut' | 'blush' | 'sage'
 export type ChairStyle = 'wood' | 'banquet' | 'chiavari' | 'stool' | 'bentwood' | 'crossback' | 'ghost' | 'wishbone'
+export type TableDecor = 'none' | 'flowers' | 'candles' | 'bread'
 
 export interface Room {
   w: number
@@ -122,7 +123,9 @@ export interface Room {
   floor: FloorStyle
   tableStyle: TableStyle
   chairStyle: ChairStyle
-  centerpieces: boolean
+  tableDecor: TableDecor
+  /** Legacy saved preference, read once when migrating older plans. */
+  centerpieces?: boolean
   placeSettings: boolean
   nameStyle: 'first' | 'full'
 }

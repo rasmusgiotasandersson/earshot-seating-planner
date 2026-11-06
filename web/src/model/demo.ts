@@ -192,7 +192,7 @@ export function makeDemo(): Doc {
     removedSeats: [],
     addedSeats: [],
     turned: {},
-    room: { w: 24, h: 18, floor: 'planks', tableStyle: 'linen', chairStyle: 'chiavari', centerpieces: true, placeSettings: true, nameStyle: 'full' },
+    room: { w: 24, h: 18, floor: 'planks', tableStyle: 'linen', chairStyle: 'chiavari', tableDecor: 'flowers', placeSettings: true, nameStyle: 'full' },
     settings: { target: 0.5, coupleLink: 'close', batch: 6, kids: { enabled: true, maxAge: 8, with: 'either' } },
     arrangements: [],
     currentId: null,

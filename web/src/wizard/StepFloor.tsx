@@ -175,7 +175,14 @@ export function StepFloor() {
             </Field>
           </div>
           <div className="row checks">
-            <label><input type="checkbox" checked={room.centerpieces} onChange={(e) => update((d) => { d.room.centerpieces = e.target.checked })} /> Flowers</label>
+            <Field label="Table decorations">
+              <select value={room.tableDecor ?? (room.centerpieces ? 'flowers' : 'none')} onChange={(e) => update((d) => { d.room.tableDecor = e.target.value as typeof d.room.tableDecor; delete d.room.centerpieces })}>
+                <option value="none">None</option>
+                <option value="flowers">Flowers in a vase</option>
+                <option value="candles">Candles</option>
+                <option value="bread">Bread baskets</option>
+              </select>
+            </Field>
             <label><input type="checkbox" checked={room.placeSettings} onChange={(e) => update((d) => { d.room.placeSettings = e.target.checked })} /> Place settings</label>
           </div>
           <Field label="Names on the plan">
