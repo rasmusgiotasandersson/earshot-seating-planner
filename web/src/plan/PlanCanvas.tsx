@@ -68,7 +68,6 @@ export function PlanCanvas() {
   const [size, setSize] = useState({ w: 800, h: 600 })
   const [printFriendly, setPrintFriendly] = useState(false)
   const [printing, setPrinting] = useState(false)
-  const restorePrintStyle = useRef(false)
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 40 })
   const viewRef = useRef(view)
   viewRef.current = view
@@ -83,15 +82,12 @@ export function PlanCanvas() {
   useEffect(() => {
     const afterPrint = () => {
       setPrinting(false)
-      setPrintFriendly(restorePrintStyle.current)
     }
     window.addEventListener('afterprint', afterPrint)
     return () => window.removeEventListener('afterprint', afterPrint)
   }, [])
 
   const printPlan = () => {
-    restorePrintStyle.current = printFriendly
-    setPrintFriendly(true)
     setPrinting(true)
     requestAnimationFrame(() => requestAnimationFrame(() => window.print()))
   }
