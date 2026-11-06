@@ -9,54 +9,96 @@ function rnd(seed: number) {
   }
 }
 
-const PLANK_TONES = ['#c79a63', '#bf9059', '#d0a26b', '#b98a55', '#c99d66']
+const PLANK_TONES = ['#a87545', '#bd8c55', '#d0a16a', '#ab7948', '#c6985f', '#b88750']
 
 function Planks() {
   const r = rnd(7)
-  const rows = 8
-  const h = 0.16
+  const rows = 12
+  const h = 0.19
   const len = 1.4
+  const width = len * 6
+  const stagger = [0, 0.47, 0.94, 0.24, 0.71, 1.18, 0.35, 0.82, 0.12, 0.59, 1.06, 0.24, 0.71, 1.18]
   const items: React.ReactNode[] = []
   for (let i = 0; i < rows; i++) {
-    const off = r() * len
-    for (const dx of [off - len, off]) {
-      const tone = PLANK_TONES[Math.floor(r() * PLANK_TONES.length)]
-      items.push(<rect key={`${i}-${dx}`} x={dx} y={i * h} width={len} height={h} fill={tone} stroke="#795533" strokeOpacity={0.52} strokeWidth={0.009} />)
-      items.push(<path key={`g${i}-${dx}`} d={`M${dx + 0.08} ${i * h + h * 0.34}Q${dx + 0.42} ${i * h + h * 0.25} ${dx + 0.78} ${i * h + h * 0.35}T${dx + 1.28} ${i * h + h * 0.32}M${dx + 0.18} ${i * h + h * 0.72}Q${dx + 0.55} ${i * h + h * 0.63} ${dx + 0.95} ${i * h + h * 0.74}`} fill="none" stroke="#6e492c" strokeOpacity={0.2} strokeWidth={0.006} />)
-      items.push(<line key={`gl${i}-${dx}`} x1={dx + 0.03} x2={dx + len - 0.03} y1={i * h + 0.012} y2={i * h + 0.012} stroke="#f3d8ad" strokeOpacity={0.45} strokeWidth={0.006} />)
+    const y = i * h
+    const off = stagger[i]
+    for (let board = -1; board < 8; board++) {
+      const x = board * len - off
+      const boardIndex = ((board % 6) + 6) % 6
+      const boardRandom = rnd(100 + i * 19 + boardIndex * 43)
+      const tone = PLANK_TONES[(boardIndex * 5 + i * 3) % PLANK_TONES.length]
+      const grain = boardRandom() > 0.5 ? '#704a2a' : '#f5d6a7'
+      const gx = x + 0.08 + boardRandom() * 0.15
+      const gy = y + h * (0.22 + boardRandom() * 0.1)
+      items.push(<g key={`${i}-${board}`}>
+        <rect x={x + 0.01} y={y + 0.01} width={len - 0.02} height={h - 0.02} fill={tone} stroke="#694725" strokeOpacity={0.46} strokeWidth={0.009} />
+        <rect x={x + 0.018} y={y + 0.018} width={len - 0.036} height={h - 0.036} fill="url(#oak-board-light)" />
+        <path d={`M${gx} ${gy}q0.28 ${-0.025 + boardRandom() * 0.05} 0.55 0t0.55 0t0.22 0M${x + 0.16} ${y + h * 0.72}q0.34 ${-0.018 + boardRandom() * 0.036} 0.68 0t0.5 0`} fill="none" stroke={grain} strokeOpacity={0.23} strokeWidth={0.007} />
+        {boardRandom() > 0.86 && <g opacity="0.2"><ellipse cx={x + 0.52 + boardRandom() * 0.4} cy={y + h * 0.52} rx={0.055} ry={0.022} fill="none" stroke="#704a2c" strokeWidth={0.008} /><ellipse cx={x + 0.52 + boardRandom() * 0.4} cy={y + h * 0.52} rx={0.027} ry={0.009} fill="none" stroke="#704a2c" strokeWidth={0.006} /></g>}
+        <path d={`M${x + 0.025} ${y + 0.019}H${x + len - 0.025}`} stroke="#f0d5ad" strokeOpacity={0.48} strokeWidth={0.006} />
+        <path d={`M${x + 0.025} ${y + h - 0.02}H${x + len - 0.025}`} stroke="#694725" strokeOpacity={0.26} strokeWidth={0.006} />
+      </g>)
     }
   }
   return (
-    <pattern id="floor-planks" width={len} height={rows * h} patternUnits="userSpaceOnUse">
+    <pattern id="floor-planks" width={width} height={rows * h} patternUnits="userSpaceOnUse">
       {items}
     </pattern>
   )
 }
 
 function Checker() {
+  const size = 0.6
+  const tiles: React.ReactNode[] = []
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+    const x = col * size, y = row * size
+    const light = (row + col) % 2 === 0
+    tiles.push(<g key={`${row}-${col}`}>
+      <rect x={x + 0.012} y={y + 0.012} width={size - 0.024} height={size - 0.024} rx={0.012} fill={light ? '#e8e2d6' : '#55534e'} stroke="#77746d" strokeWidth={0.012} />
+      <rect x={x + 0.022} y={y + 0.022} width={size - 0.044} height={size - 0.044} fill={light ? 'url(#checker-light)' : 'url(#checker-dark)'} />
+      <path d={`M${x + 0.035} ${y + 0.035}H${x + size - 0.035}M${x + 0.035} ${y + 0.035}V${y + size - 0.035}`} stroke={light ? '#fff' : '#a5a197'} strokeOpacity={light ? 0.5 : 0.22} strokeWidth={0.009} />
+    </g>)
+  }
   return (
-    <pattern id="floor-checker" width={1.2} height={1.2} patternUnits="userSpaceOnUse">
-      <rect width={1.2} height={1.2} fill="#efe9dc" />
-      <rect width={0.6} height={0.6} fill="#c9bfa8" />
-      <rect x={0.6} y={0.6} width={0.6} height={0.6} fill="#c9bfa8" />
-      <path d="M0.6 0H1.2V0.6M0 0.6H0.6V1.2" fill="none" stroke="#fff" strokeOpacity={0.5} strokeWidth={0.018} />
-      <rect width={1.2} height={1.2} fill="none" stroke="#a89f8a" strokeWidth={0.01} />
-      <path d="M0.6 0V1.2M0 0.6H1.2" stroke="#a89f8a" strokeWidth={0.006} />
+    <pattern id="floor-checker" width={size * 4} height={size * 4} patternUnits="userSpaceOnUse">
+      <rect width={size * 4} height={size * 4} fill="#8c887f" />
+      {tiles}
     </pattern>
   )
 }
 
 function Tiles() {
   const r = rnd(11)
+  const size = 0.5
+  const count = 8
+  const width = size * count
+  const colors = ['#b9664c', '#c8795b', '#aa5a44', '#cd8264', '#b96f52', '#c27155', '#a95e49']
   const cells: React.ReactNode[] = []
-  for (let i = 0; i < 4; i++)
-    for (let j = 0; j < 4; j++) {
-      const l = 0.5 + r() * 0.08
-      cells.push(<rect key={`${i}${j}`} x={i * 0.5 + 0.01} y={j * 0.5 + 0.01} width={0.48} height={0.48} rx={0.01} fill={`hsl(18 ${42 + r() * 8}% ${l * 100 - 2}%)`} />)
-    }
+  for (let row = 0; row < count; row++) for (let col = 0; col < count; col++) {
+    const x = col * size, y = row * size
+    const color = colors[Math.floor(r() * colors.length)]
+    const cloud = ['#f4c3a0', '#8f493a', '#e4a27e', '#733d34'][Math.floor(r() * 4)]
+    const cx = x + 0.12 + r() * 0.26, cy = y + 0.12 + r() * 0.26
+    const rx = 0.08 + r() * 0.1, ry = 0.04 + r() * 0.08
+    const wave = r() * 0.08 - 0.04
+    cells.push(
+      <g key={`${row}-${col}`}>
+        <rect x={x + 0.018} y={y + 0.018} width={size - 0.036} height={size - 0.036} rx={0.018} fill={color} stroke="#744b3b" strokeOpacity={0.58} strokeWidth={0.012} />
+        <rect x={x + 0.027} y={y + 0.027} width={size - 0.054} height={size - 0.054} rx={0.014} fill="url(#terracotta-glaze)" />
+        <ellipse cx={cx} cy={cy} rx={rx} ry={ry} transform={`rotate(${r() * 180} ${cx} ${cy})`} fill={cloud} opacity={0.13 + r() * 0.08} />
+        <path d={`M${x + 0.06} ${y + 0.16 + wave} Q${x + 0.2} ${y + 0.1 - wave} ${x + 0.32} ${y + 0.17 + wave} T${x + 0.44} ${y + 0.15}`} fill="none" stroke="#713d31" strokeOpacity={0.13} strokeWidth={0.009} />
+        <path d={`M${x + 0.055} ${y + 0.445}H${x + 0.445}M${x + 0.055} ${y + 0.055}V${y + 0.445}`} fill="none" stroke="#f6cfb1" strokeOpacity={0.47} strokeWidth={0.009} />
+        <path d={`M${x + 0.445} ${y + 0.055}V${y + 0.445}M${x + 0.055} ${y + 0.445}H${x + 0.445}`} fill="none" stroke="#713f32" strokeOpacity={0.33} strokeWidth={0.009} />
+        {[0, 1, 2].map((n) => {
+          const fx = x + 0.07 + r() * 0.36, fy = y + 0.07 + r() * 0.36
+          return <circle key={n} cx={fx} cy={fy} r={0.005 + r() * 0.008} fill={n % 2 ? '#f8d6bd' : '#703b31'} opacity={0.2} />
+        })}
+      </g>,
+    )
+  }
   return (
-    <pattern id="floor-tiles" width={2} height={2} patternUnits="userSpaceOnUse">
-      <rect width={2} height={2} fill="#7d4a35" />
+    <pattern id="floor-tiles" width={width} height={width} patternUnits="userSpaceOnUse">
+      <rect width={width} height={width} fill="#9b7c69" />
       {cells}
     </pattern>
   )
@@ -64,13 +106,17 @@ function Tiles() {
 
 function Carpet() {
   const r = rnd(3)
-  const dots: React.ReactNode[] = []
-  for (let i = 0; i < 160; i++)
-    dots.push(<circle key={i} cx={r() * 1.6} cy={r() * 1.6} r={0.008 + r() * 0.01} fill={r() > 0.5 ? '#6d2f45' : '#a14a67'} opacity={0.5} />)
+  const details: React.ReactNode[] = []
+  for (let i = 0; i < 240; i++) details.push(<circle key={`f${i}`} cx={r() * 2.4} cy={r() * 2.4} r={0.006 + r() * 0.009} fill={r() > 0.5 ? '#d495a5' : '#351c2a'} opacity={0.28} />)
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+    const x = col * 0.6 + 0.3, y = row * 0.6 + 0.3
+    details.push(<g key={`m${row}-${col}`} transform={`translate(${x} ${y})`} fill="none" stroke="#d3a0aa" strokeOpacity="0.13" strokeWidth="0.012"><path d="M0 -0.19C0.13 -0.19 0.19 -0.13 0.19 0C0.19 0.13 0.13 0.19 0 0.19C-0.13 0.19 -0.19 0.13 -0.19 0C-0.19 -0.13 -0.13 -0.19 0 -0.19ZM0 -0.12C0.08 -0.12 0.12 -0.08 0.12 0C0.12 0.08 0.08 0.12 0 0.12"/><path d="M0 -0.23V0.23M-0.23 0H0.23"/></g>)
+  }
   return (
-    <pattern id="floor-carpet" width={1.6} height={1.6} patternUnits="userSpaceOnUse">
-      <rect width={1.6} height={1.6} fill="#8a3a55" />
-      {dots}
+    <pattern id="floor-carpet" width={2.4} height={2.4} patternUnits="userSpaceOnUse">
+      <rect width={2.4} height={2.4} fill="#78394d" />
+      <rect width={2.4} height={2.4} fill="url(#carpet-woven)" opacity="0.26" />
+      {details}
     </pattern>
   )
 }
@@ -78,13 +124,16 @@ function Carpet() {
 function Concrete() {
   const r = rnd(5)
   const dots: React.ReactNode[] = []
-  for (let i = 0; i < 220; i++)
-    dots.push(<circle key={i} cx={r() * 2.4} cy={r() * 2.4} r={0.006 + r() * 0.012} fill={r() > 0.5 ? '#8b8d90' : '#b7b9bb'} opacity={0.5} />)
+  for (let i = 0; i < 300; i++) dots.push(<circle key={i} cx={r() * 4.8} cy={r() * 4.8} r={0.004 + r() * 0.012} fill={r() > 0.5 ? '#727579' : '#e1e0dc'} opacity={0.32} />)
+  const clouds: React.ReactNode[] = []
+  for (let i = 0; i < 9; i++) { const x = r() * 4.8, y = r() * 4.8; clouds.push(<ellipse key={i} cx={x} cy={y} rx={0.45 + r() * 0.65} ry={0.28 + r() * 0.42} fill={r() > 0.5 ? '#d0d0cc' : '#83868a'} opacity={0.09} />) }
   return (
-    <pattern id="floor-concrete" width={2.4} height={2.4} patternUnits="userSpaceOnUse">
-      <rect width={2.4} height={2.4} fill="#a3a5a8" />
+    <pattern id="floor-concrete" width={4.8} height={4.8} patternUnits="userSpaceOnUse">
+      <rect width={4.8} height={4.8} fill="#aaa9a5" />
+      {clouds}
       {dots}
-      <path d="M0 0H2.4M0 0V2.4" stroke="#7c7e81" strokeWidth={0.015} />
+      <path d="M2.4 0V4.8M0 2.4H4.8" stroke="#777875" strokeOpacity="0.25" strokeWidth={0.012} />
+      <path d="M2.412 0V4.8M0 2.412H4.8" stroke="#f0efeb" strokeOpacity="0.3" strokeWidth={0.008} />
     </pattern>
   )
 }
@@ -111,29 +160,54 @@ function Marble() {
 
 function Herringbone() {
   const boards: React.ReactNode[] = []
-  const shades = ['#c49a6a', '#b78959', '#d0a878', '#bd9160']
-  for (let row = -2; row < 6; row++) for (let col = -2; col < 6; col++) {
-    const x = col * 0.4, y = row * 0.4
-    boards.push(<g key={`${row}:${col}`} transform={`translate(${x} ${y})`}>
-      <path d="M0 0H0.38V0.38H0.8M0 0.4H0.38V0.8" fill={shades[(row - col + 8) % shades.length]} stroke="#79583d" strokeOpacity={0.6} strokeWidth={0.012} />
-      <path d="M0.025 0.025H0.35V0.35M0.425 0.425H0.75V0.75" fill="none" stroke="#f0d6b0" strokeOpacity={0.5} strokeWidth={0.008} />
+  const tones = ['#ad7d4c', '#c3975e', '#b48350']
+  for (let row = -2; row < 8; row++) for (let col = -2; col < 6; col++) {
+    const x = col * 0.8 + (row % 2 === 0 ? 0 : 0.4), y = row * 0.2
+    const tone = tones[(((col % 3) + 3) % 3 + row) % tones.length]
+    boards.push(<g key={`${row}:${col}`}>
+      <rect x={x + 0.008} y={y + 0.008} width={0.784} height={0.184} fill={tone} stroke="#684b30" strokeOpacity="0.5" strokeWidth="0.009" />
+      <rect x={x + 0.018} y={y + 0.018} width={0.764} height={0.164} fill="url(#oak-board-light)" />
+      <path d={`M${x + 0.06} ${y + 0.065}q0.2 -0.018 0.4 0t0.4 0M${x + 0.12} ${y + 0.14}q0.24 0.015 0.48 0`} fill="none" stroke="#704a2c" strokeOpacity="0.17" strokeWidth="0.006" />
+      <path d={`M${x + 0.03} ${y + 0.02}H${x + 0.77}`} stroke="#f0d5ad" strokeOpacity="0.42" strokeWidth="0.006" />
     </g>)
   }
-  return <pattern id="floor-herringbone" width={1.6} height={1.6} patternUnits="userSpaceOnUse">{boards}</pattern>
+  return <pattern id="floor-herringbone" width={2.4} height={1.2} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={2.4} height={1.2} fill="#98744f" />{boards}</pattern>
 }
 
 function Terrazzo() {
   const r = rnd(27)
   const chips: React.ReactNode[] = []
-  for (let i = 0; i < 75; i++) {
-    const x = r() * 2, y = r() * 2
-    chips.push(<ellipse key={i} cx={x} cy={y} rx={0.018 + r() * 0.035} ry={0.012 + r() * 0.028} transform={`rotate(${r() * 180} ${x} ${y})`} fill={['#b77d68', '#6d8c83', '#d2b772', '#8290a0'][i % 4]} opacity={0.65} />)
+  for (let i = 0; i < 260; i++) {
+    const x = r() * 4, y = r() * 4
+    const large = i % 8 === 0
+    const rx = large ? 0.035 + r() * 0.035 : 0.012 + r() * 0.025
+    const ry = large ? 0.022 + r() * 0.03 : 0.008 + r() * 0.02
+    chips.push(<g key={i} transform={`rotate(${r() * 180} ${x} ${y})`}>
+      <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={['#a76655', '#55796f', '#c5a45f', '#727f91', '#d4c7af', '#895e50'][i % 6]} opacity={0.68} />
+      {large && <ellipse cx={x - 0.006} cy={y - 0.004} rx={rx * 0.48} ry={ry * 0.48} fill="#f3eee5" opacity="0.2" />}
+    </g>)
   }
-  return <pattern id="floor-terrazzo" width={2} height={2} patternUnits="userSpaceOnUse"><rect width={2} height={2} fill="#eee8dc" />{chips}</pattern>
+  return <pattern id="floor-terrazzo" width={4} height={4} patternUnits="userSpaceOnUse"><rect width={4} height={4} fill="#e9e3d8" /><rect width={4} height={4} fill="url(#terrazzo-cloud)" opacity="0.22" />{chips}</pattern>
 }
 
 function Sage() {
-  return <pattern id="floor-sage" width={1.2} height={1.2} patternUnits="userSpaceOnUse"><rect width={1.2} height={1.2} fill="#829487" /><path d="M0 0H1.2M0 0V1.2" stroke="#d5d8c8" strokeOpacity={0.32} strokeWidth={0.012} /><path d="M0.2 0.2H1M0.2 0.6H1M0.2 1H1" stroke="#556c60" strokeOpacity={0.22} strokeWidth={0.008} /></pattern>
+  const r = rnd(41)
+  const tiles: React.ReactNode[] = []
+  const size = 0.66
+  for (let row = 0; row < 6; row++) for (let col = 0; col < 6; col++) {
+    const x = col * size, y = row * size
+    const colors = ['#7f9185', '#87998d', '#788b80', '#8a9b90', '#829487']
+    const color = colors[Math.floor(r() * colors.length)]
+    const veinY = y + 0.12 + r() * 0.42
+    tiles.push(<g key={`${row}-${col}`}>
+      <rect x={x + 0.015} y={y + 0.015} width={size - 0.03} height={size - 0.03} rx="0.014" fill={color} stroke="#52665b" strokeOpacity="0.48" strokeWidth="0.012" />
+      <rect x={x + 0.024} y={y + 0.024} width={size - 0.048} height={size - 0.048} fill="url(#sage-stone)" />
+      <path d={`M${x + 0.08} ${veinY}q0.18 -0.07 0.34 0t0.17 0.03`} fill="none" stroke="#d4d7c9" strokeOpacity="0.2" strokeWidth="0.009" />
+      {Array.from({ length: 3 }, (_, n) => <circle key={n} cx={x + 0.1 + r() * 0.45} cy={y + 0.1 + r() * 0.45} r={0.005 + r() * 0.008} fill="#d7d9cc" opacity="0.26" />)}
+      <path d={`M${x + 0.035} ${y + 0.035}H${x + size - 0.035}M${x + 0.035} ${y + 0.035}V${y + size - 0.035}`} stroke="#e1e2d8" strokeOpacity="0.4" strokeWidth="0.008" />
+    </g>)
+  }
+  return <pattern id="floor-sage" width={size * 6} height={size * 6} patternUnits="userSpaceOnUse"><rect width={size * 6} height={size * 6} fill="#657a6e" />{tiles}</pattern>
 }
 
 export const FLOORS: { id: FloorStyle; label: string; wall: string }[] = [
@@ -165,6 +239,14 @@ export function FloorDefs() {
         <stop offset="100%" stopColor="#20160f" stopOpacity="0.15" />
       </radialGradient>
       <linearGradient id="floor-light" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.2"/><stop offset="0.52" stopColor="#fff" stopOpacity="0.035"/><stop offset="1" stopColor="#24180f" stopOpacity="0.09"/></linearGradient>
+      <linearGradient id="terracotta-glaze" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stopColor="#fff4e9" stopOpacity="0.23"/><stop offset="0.38" stopColor="#fff" stopOpacity="0.035"/><stop offset="1" stopColor="#5b3028" stopOpacity="0.18"/></linearGradient>
+      <linearGradient id="oak-board-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f5d8ac" stopOpacity="0.15"/><stop offset="0.46" stopColor="#fff" stopOpacity="0.015"/><stop offset="1" stopColor="#654322" stopOpacity="0.12"/></linearGradient>
+      <linearGradient id="checker-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.14"/><stop offset="1" stopColor="#8f897e" stopOpacity="0.06"/></linearGradient>
+      <linearGradient id="checker-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.07"/><stop offset="1" stopColor="#191918" stopOpacity="0.1"/></linearGradient>
+      <pattern id="carpet-woven" width="0.035" height="0.035" patternUnits="userSpaceOnUse"><path d="M0 0.01H0.035M0.01 0V0.035" stroke="#e2b0b9" strokeOpacity="0.18" strokeWidth="0.008"/><path d="M0 0.027H0.035" stroke="#321e29" strokeOpacity="0.2" strokeWidth="0.006"/></pattern>
+      <linearGradient id="marble-polish" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.25"/><stop offset="0.5" stopColor="#fff" stopOpacity="0.015"/><stop offset="1" stopColor="#7d8794" stopOpacity="0.08"/></linearGradient>
+      <radialGradient id="terrazzo-cloud"><stop offset="0" stopColor="#fff" stopOpacity="0.22"/><stop offset="1" stopColor="#b9ae9c" stopOpacity="0.08"/></radialGradient>
+      <linearGradient id="sage-stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.12"/><stop offset="0.55" stopColor="#fff" stopOpacity="0.015"/><stop offset="1" stopColor="#40584c" stopOpacity="0.13"/></linearGradient>
     </>
   )
 }
