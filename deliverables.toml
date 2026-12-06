@@ -1,0 +1,8 @@
+# What this project produces. The Soredia app lists these on the project's overview and opens each in its own window.
+# A served deliverable runs `run` in `cwd`; {port} is a free port chosen for it (kept the same between runs).
+
+[[deliverable]]
+name = "Table Seating"
+description = "The seating planner web app (development server; builds the optimizer first)."
+run = "npm run dev -- --host 127.0.0.1 --port {port} --strictPort"
+cwd = "web"
