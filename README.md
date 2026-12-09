@@ -44,7 +44,7 @@ The optimizer runs in a Web Worker so search does not block drawing or input. It
 - [`web/README.md`](web/README.md): frontend structure, data flow, and conventions.
 - [`engine/README.md`](engine/README.md): optimizer structure, problem boundary, and Rust conventions.
 - [`PROJECT.md`](PROJECT.md): product behavior, design decisions, and known limitations.
-- [`AGENTS.md`](AGENTS.md) and [`.soredia/AGENTS.md`](.soredia/AGENTS.md): project workflow and repository rules.
+- [`AGENTS.md`](AGENTS.md) and [`.hemvist/AGENTS.md`](.hemvist/AGENTS.md): project workflow and repository rules.
 
 ## General coding conventions
 
