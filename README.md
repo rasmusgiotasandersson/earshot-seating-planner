@@ -1,4 +1,4 @@
-# Earshot
+# Earshot Seating Planner
 
 **Seating plans where everyone has someone to talk to.**
 

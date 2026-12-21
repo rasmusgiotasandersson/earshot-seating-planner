@@ -74,6 +74,8 @@ Screening, December 2026: GitHub names and npm packages looked up by script, the
 
 Not yet changed anywhere in the product: the app still calls itself Table Seating, and its storage key is `table-seating-v2`.
 
+**How the name is used** (Rasmus, 2026-12-21): the logo and the app's own screens say only *Earshot*; the app store listing and the GitHub title say *Earshot Seating Planner*, so a newcomer sees what it is and people who know it can still find it. Same pattern as the other two projects; the descriptor is a proposal.
+
 ## Decisions for Rasmus
 
 1. Does the brief read true?
