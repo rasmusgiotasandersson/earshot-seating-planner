@@ -8,6 +8,15 @@ Rules that apply to this project only and add to the kit's. Keep process in `.he
 
 - When shipping a new app version, bump `ARRANGEMENT_VERSION` in `web/src/model/store.ts`; the app clears saved generated arrangements while preserving event plans.
 
+## Working together
+
+How the people on this repository add work and who reads what first. To change any of it, edit the lines below or ask an agent to.
+
+- `Visibility:` private for now; public once Rasmus publishes it
+- `Decides:` maintainer: Rasmus
+- `Approval:` none
+- `Also read before it goes out:` anything personal, such as real guests' names, or about private projects (Rasmus, in chat)
+
 <!-- BEGIN GENERATED AGENT CONTEXT -->
 ## Preloaded project context
 ### .hemvist/AGENTS.md
