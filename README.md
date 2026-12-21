@@ -17,6 +17,10 @@ You draw the room, say who knows whom, pin down the people who must (or must not
 - **Generate, compare, choose.** Each arrangement is scored 0 to 100 and ranked. Look closer to colour the guests by group, by how well they fit, or by any label. Pick one and it is kept with the plan it was made for.
 - **An example to try.** A ready-made event with 102 guests shows what it does before you type a name.
 
+## Get it running
+
+Step by step, for people who have never done this: [INSTALL.md](INSTALL.md). Earshot is free and open source.
+
 ## Where it stands
 
 A hobby project, built by Rasmus Andersson with an AI agent. The app is a working web app you run on your own computer, as below; there is no hosted version yet. The optimiser is written in Rust and runs in your browser as WebAssembly, which suits the few hundred guests it is built for. What it does not do yet: seat a family of two parents and children as a block, traditional "lady to the gent's right" ordering, and the guests of two tables with an aisle between them hearing each other.
@@ -74,3 +78,8 @@ The optimizer runs in a Web Worker so search does not block drawing or input. It
 - Prefer existing dependencies and patterns. Add a dependency only when it solves a concrete need that the current stack does not handle well.
 - Add or update focused tests alongside pure model behavior or engine behavior when changing it. Existing tests live in `web/src/model/model.test.ts` and `engine/tests/`.
 - Keep user-facing behavior and its rationale current in `PROJECT.md`; keep implementation guidance here or in the relevant folder README.
+
+## Built with Hemvist
+
+Earshot Seating Planner is built by one person and an AI agent working together in [Hemvist](https://github.com/rasmusgiotasandersson/hemvist-app), a free, open-source desktop app that keeps a long-running project as plain files (markdown in git), so that you and any AI agent can pick up exactly where the last session left off. What this app is for, every decision made and the plan ahead are in this repository for anyone to read. If you would like to work on something of your own this way, Hemvist is free to download.
+
