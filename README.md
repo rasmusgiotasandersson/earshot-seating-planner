@@ -1,10 +1,12 @@
 # Earshot Seating Planner
 
-**Seating plans where everyone has someone to talk to.**
+**Seat your guests so everyone knows about half of the people around them, and meets the rest.**
 
-Seating fifty to two hundred people is a puzzle with feelings. Earshot does the puzzle and leaves you the feelings. Draw the room, say who knows whom, pin down the people who must (or must not) share a table, and press Generate: you get several arrangements, each scored out of 100, and you keep the one you like. It runs in your browser, with no account, and your guest list never leaves your computer.
+Most seating charts just keep friends together. That is comfortable, and a little dull: the table of cousins stays a table of cousins. A good dinner has both: someone familiar beside you so you feel at home, and new faces to talk to so the evening is worth going to. Earshot plans for exactly that. One dial sets how much of each person's neighbourhood should be people they already know (half, by default), and it arranges the room to match.
 
-*Earshot* is the idea behind the scoring: the handful of people you can actually hold a conversation with, the neighbour on each side, the next one along, and whoever is across the table. A good seating plan gives everyone someone they know within earshot, and a few they have yet to meet. (A working name, and so is this look; see [brand/brand.md](brand/brand.md).)
+You draw the room, say who knows whom, pin down the people who must (or must not) share a table, and press Generate. You get several arrangements, each scored out of 100 for how well it hits the dial, and you keep the one you like. Fifty to two hundred guests is a puzzle with feelings; Earshot does the puzzle and leaves you the feelings. It runs in your browser, with no account, and your guest list never leaves your computer.
+
+*Earshot* is the idea behind the scoring: the handful of people you can actually hold a conversation with, the neighbour on each side, the next one along, and whoever is across the table. (A working name, and so is this look; see [brand/brand.md](brand/brand.md).)
 
 ## What it does
 
