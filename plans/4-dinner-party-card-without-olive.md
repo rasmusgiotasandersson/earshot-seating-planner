@@ -17,3 +17,7 @@ Contrast of the side-bar text on each option goes through `modules/design/contra
 ## Needs deciding
 
 Which side-bar colour, and whether C replaces the recommended direction A (which would change the recommendation in `brand/brand.md` and be logged in `DECISIONS.md`).
+
+## Outcome
+
+Built `brand/directions/dinnerparty-v2.html` (2026-12-21): Direction C with the olive removed from the palette and the full product screen shown three times, one per side-bar colour (walnut `#3A2A20`, wine `#5A2A2E`, deep slate `#2F3B3A`). Linen text on each is 11.7:1, 9.9:1 and 9.9:1 (`contrast.py`); the rendered page was checked at its real size. The original board is unchanged. Listed in `deliverables.toml` as a report. Rasmus has not yet chosen a colour, so `brand/brand.md` and the app are untouched; the choice, and whether C replaces the recommended A, are still his.

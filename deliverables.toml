@@ -26,3 +26,8 @@ open = "brand/directions/floorplan.html"
 name = "Design direction: Dinner party"
 description = "One of three directions for the look and feel, as a rendered board."
 open = "brand/directions/dinnerparty.html"
+
+[[report]]
+name = "Design card: Dinner party without the olive (to review)"
+description = "Direction C with the side bar in three colours (walnut recommended, wine, deep slate) to choose from."
+open = "brand/directions/dinnerparty-v2.html"
