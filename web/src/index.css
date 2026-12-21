@@ -59,6 +59,14 @@ aside { width: 400px; flex: none; overflow-y: auto; background: var(--panel); bo
 .plan-tools button.on { background: var(--ink); color: var(--bg); }
 .print-friendly { background: #fff !important; }
 .print-friendly .plan-tools button.on { background: #111; color: #fff; }
+/* Phones and other narrow screens: the plan goes on top and the panel below it, each with room. */
+@media (max-width: 800px) {
+  .top { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
+  .actions { flex-wrap: wrap; }
+  main { flex-direction: column; overflow-y: auto; }
+  .plan { order: 1; flex: none; height: 55vh; min-height: 320px; }
+  aside { order: 2; width: 100%; flex: none; overflow-y: visible; border-right: 0; border-top: 1px solid var(--line); }
+}
 @media print {
   @page { size: landscape; margin: 10mm; }
   html, body, #root, .app, main, .plan { height: 100% !important; width: 100% !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
