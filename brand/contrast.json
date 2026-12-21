@@ -1,0 +1,88 @@
+{
+ "light": [
+  [
+   "text on background",
+   "#1D2538",
+   "#F7F2E8",
+   13.7,
+   "AAA"
+  ],
+  [
+   "text on surface",
+   "#1D2538",
+   "#FBF8F0",
+   14.4,
+   "AAA"
+  ],
+  [
+   "muted text on background",
+   "#5C6070",
+   "#F7F2E8",
+   5.6,
+   "AA"
+  ],
+  [
+   "muted text on surface",
+   "#5C6070",
+   "#FBF8F0",
+   5.9,
+   "AA"
+  ],
+  [
+   "label on brand",
+   "#FFF9EF",
+   "#B5311E",
+   5.9,
+   "AA"
+  ],
+  [
+   "brand-coloured text on background",
+   "#B5311E",
+   "#F7F2E8",
+   5.5,
+   "AA"
+  ],
+  [
+   "danger text on background",
+   "#8E1B2E",
+   "#F7F2E8",
+   8.0,
+   "AAA"
+  ],
+  [
+   "success text on background",
+   "#2F6B4F",
+   "#F7F2E8",
+   5.6,
+   "AA"
+  ],
+  [
+   "warning text on background",
+   "#8A5A00",
+   "#F7F2E8",
+   5.3,
+   "AA"
+  ],
+  [
+   "text on the ink side bar",
+   "#F2ECDD",
+   "#1D2538",
+   13.0,
+   "AAA"
+  ],
+  [
+   "label on success",
+   "#FFF9EF",
+   "#2F6B4F",
+   6.0,
+   "AA"
+  ],
+  [
+   "label on danger",
+   "#FFF9EF",
+   "#8E1B2E",
+   8.5,
+   "AAA"
+  ]
+ ]
+}
