@@ -1,8 +1,25 @@
-# Table Seating
+# Earshot
 
-Table Seating is a local web app for building floor plans and generating seating arrangements. The product and its current behavior are described in [PROJECT.md](PROJECT.md). This README is for people starting work on the code.
+**Seating plans where everyone has someone to talk to.**
 
-## Get the app running
+Seating fifty to two hundred people is a puzzle with feelings. Earshot does the puzzle and leaves you the feelings. Draw the room, say who knows whom, pin down the people who must (or must not) share a table, and press Generate: you get several arrangements, each scored out of 100, and you keep the one you like. It runs in your browser, with no account, and your guest list never leaves your computer.
+
+*Earshot* is the idea behind the scoring: the handful of people you can actually hold a conversation with, the neighbour on each side, the next one along, and whoever is across the table. A good seating plan gives everyone someone they know within earshot, and a few they have yet to meet. (A working name, and so is this look; see [brand/brand.md](brand/brand.md).)
+
+## What it does
+
+- **Guests by group, not by name.** Add the Lindqvists, the university friends, the choir. Everyone in a group knows each other unless you say otherwise; mark the exceptions ("Karin and Per do not speak"), the couples (seated together) and the children (next to a parent). Add labels such as age or diet to say things like "vegetarians at table 5".
+- **A floor plan you draw.** Round, rectangular and half-round tables in metres; chairs appear on their own. Drag, rotate, push tables together, join them into one long table, and mark the stage, the bar or a pillar.
+- **Rules where they belong.** Click a chair or a table and reserve it for a person, a group or a label, with "no one else" if you mean it. Take a chair out when the room has no space for it.
+- **One dial.** How much should guests know the people within earshot? Half, by default; turn it up for a family do, down for a conference dinner where meeting strangers is the point.
+- **Generate, compare, choose.** Each arrangement is scored 0 to 100 and ranked. Look closer to colour the guests by group, by how well they fit, or by any label. Pick one and it is kept with the plan it was made for.
+- **An example to try.** A ready-made event with 102 guests shows what it does before you type a name.
+
+## Where it stands
+
+A hobby project, built by Rasmus Andersson with an AI agent. The app is a working web app you run on your own computer, as below; there is no hosted version yet. The optimiser is written in Rust and runs in your browser as WebAssembly, which suits the few hundred guests it is built for. What it does not do yet: seat a family of two parents and children as a block, traditional "lady to the gent's right" ordering, and the guests of two tables with an aisle between them hearing each other.
+
+## Run it
 
 The app runs in a browser; event data is stored in that browser's `localStorage`. It does not need a backend. The frontend development server builds the Rust optimizer to WebAssembly before starting Vite.
 
