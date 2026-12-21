@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { EXAMPLE_ID, useStore } from './model/store'
 
 const when = (t: number) => (t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '')
@@ -8,6 +9,22 @@ export function Home() {
   const { openEvent, createEvent, copyEvent, deleteEvent } = useStore.getState()
   const mine = events.filter((e) => !e.example).sort((a, b) => b.updated - a.updated)
   const example = events.find((e) => e.example)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [note, setNote] = useState('')
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([useStore.getState().exportText()], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `earshot-events-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+  const open = async (file: File | undefined) => {
+    if (!file) return
+    const r = useStore.getState().importText(await file.text())
+    setNote('error' in r ? r.error : `Added ${r.added} ${r.added === 1 ? 'event' : 'events'} from the file.`)
+    if (fileInput.current) fileInput.current.value = ''
+  }
 
   return (
     <div className="home">
@@ -48,6 +65,16 @@ export function Home() {
               </div>
             </div>
           )}
+        </div>
+        <div className="file-row muted small">
+          <p>Your events are kept in this browser on this computer. Save them to a file to keep a copy or move them to another computer.</p>
+          <div className="row">
+            <button className="link" onClick={save} disabled={!mine.length}>Save all events to a file</button>
+            <button className="link" onClick={() => fileInput.current?.click()}>Open events from a file</button>
+            <a className="link" href="guide.html" target="_blank" rel="noreferrer">Guide</a>
+          </div>
+          <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => open(e.target.files?.[0])} />
+          {note && <p role="status">{note}</p>}
         </div>
       </div>
     </div>

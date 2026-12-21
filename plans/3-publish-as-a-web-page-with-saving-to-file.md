@@ -16,3 +16,7 @@ Rasmus, 2026-12-21: people should not have to build the app to use it. Earshot i
 ## How it is checked
 
 Tests for the file format (round trip, wrong file refused); typecheck; a production build opened from a path other than `/`.
+
+## Outcome
+
+Done 2026-12-21, except publishing itself. The home screen saves all events to a file and opens them from one (`model/exchange.ts`, tested for a round trip and refused files); the build uses a relative base and a production build was made and checked for relative asset paths; `.github/workflows/pages.yml` is drafted; `web/public/guide.html` is the guide page in the site; the README points to the page and to INSTALL.md. Not done, and waiting on Rasmus: the repository must be public with Pages set to GitHub Actions, and pushing the workflow needs `gh auth refresh -h github.com -s workflow`. The README says "once the page is published" until there is an address.

@@ -5,6 +5,7 @@ import { makeDemo } from './demo'
 import { computeLayout, newTable } from './geometry'
 import { resolveKnows } from './knows'
 import type { Doc, Table } from './types'
+import { exportEvents, parseEvents } from './exchange'
 import { deleteTables, joinTables, splitCompound, tableIdsOf, unitIdOf } from './units'
 
 const idx = (d: Doc, name: string) => d.guests.findIndex((g) => g.name === name)
@@ -249,3 +250,19 @@ describe('continuous fit color scale', () => {
   })
 })
 
+
+describe('saving events to a file', () => {
+  it('round-trips events and leaves out the example', () => {
+    const doc = makeDemo()
+    const events = [{ id: 'example', title: 'Example', example: true, updated: 0, step: 'seating' as const }, { id: 'a', title: 'Party', updated: 1, step: 'guests' as const }]
+    const out = parseEvents(exportEvents(events, { example: doc, a: doc }))
+    expect('events' in out && out.events.length).toBe(1)
+    expect('events' in out && out.events[0].title).toBe('Party')
+    expect('events' in out && out.events[0].doc.guests.length).toBe(doc.guests.length)
+  })
+  it('refuses other files', () => {
+    expect('error' in parseEvents('hello')).toBe(true)
+    expect('error' in parseEvents('{"kind":"other","events":[]}')).toBe(true)
+    expect('error' in parseEvents(`{"kind":"earshot-events","version":1,"events":[]}`)).toBe(true)
+  })
+})

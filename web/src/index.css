@@ -236,3 +236,6 @@ details.advanced summary { cursor: pointer; color: var(--muted); font-size: 13px
 
 .spare-spot { opacity: 0; transition: opacity 0.12s; }
 .spare-spot:hover, .spare-spot.all { opacity: 1; }
+
+.file-row { margin-top: 32px; max-width: 640px; }
+.file-row .row { gap: 16px; }

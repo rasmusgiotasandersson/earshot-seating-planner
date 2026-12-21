@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { makeDemo } from './demo'
 import { computeLayout } from './geometry'
+import { exportEvents, parseEvents } from './exchange'
 import type { Doc, EventMeta, Id, Step } from './types'
 
 export const uid = () => Math.random().toString(36).slice(2, 9)
@@ -112,6 +113,10 @@ interface Store {
   goHome: () => void
   createEvent: () => void
   copyEvent: (id: Id) => void
+  /** The saved events as file text. */
+  exportText: () => string
+  /** Add the events in a file's text; returns how many were added, or an error message. */
+  importText: (text: string) => { added: number } | { error: string }
   deleteEvent: (id: Id) => void
   setTitle: (title: string) => void
   setStep: (step: Step) => void
@@ -220,6 +225,20 @@ export const useStore = create<Store>((set, get) => {
         docs: { ...s.docs, [nid]: structuredClone(src) },
       }))
       get().openEvent(nid)
+    },
+    exportText: () => exportEvents(get().events, get().docs),
+    importText: (text) => {
+      const parsed = parseEvents(text)
+      if ('error' in parsed) return parsed
+      const metas: EventMeta[] = []
+      const docs: Record<Id, Doc> = {}
+      for (const e of parsed.events) {
+        const id = uid()
+        metas.push({ id, title: e.title, updated: Date.now(), step: e.step ?? 'guests' })
+        docs[id] = { ...blankDoc(), ...e.doc }
+      }
+      set((s) => ({ events: [...s.events, ...metas], docs: { ...s.docs, ...docs } }))
+      return { added: metas.length }
     },
     deleteEvent: (id) => {
       if (id === EXAMPLE_ID) return

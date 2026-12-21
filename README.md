@@ -19,7 +19,7 @@ You draw the room, say who knows whom, pin down the people who must (or must not
 
 ## Get it running
 
-Step by step, for people who have never done this: [INSTALL.md](INSTALL.md). Earshot is free and open source.
+Once the page is published, open it and start: nothing to install, no account. Your events are kept in your browser; **Save all events to a file** keeps a copy and moves them between computers. A guide is on the page itself ([web/public/guide.html](web/public/guide.html)). To run your own copy, step by step for people who have never done it: [INSTALL.md](INSTALL.md). Earshot is free and open source.
 
 ## Where it stands
 
