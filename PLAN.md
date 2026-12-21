@@ -4,8 +4,6 @@ The work ahead, and who holds each piece. One line per item: what it is, who hol
 
 ## Now
 
-- #4 Dinner party card without the olive: Direction C with three side-bar options to review (Claude). → [plan](plans/4-dinner-party-card-without-olive.md)
-
 ## Next
 
 ## Waiting on
