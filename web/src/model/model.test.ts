@@ -13,33 +13,33 @@ describe('who knows whom', () => {
   const d = makeDemo()
   const k = resolveKnows(d)
   it('same group knows each other, other groups do not', () => {
-    expect(k[idx(d, 'Harry Potter')][idx(d, 'Luna Lovegood')]).toBe(true)
-    expect(k[idx(d, 'Harry Potter')][idx(d, 'Frodo Baggins')]).toBe(false)
+    expect(k[idx(d, 'Leo Moreau')][idx(d, 'Camille Roux')]).toBe(true)
+    expect(k[idx(d, 'Leo Moreau')][idx(d, 'Amir Haddad')]).toBe(false)
   })
   it('person-person exceptions apply over the group defaults', () => {
-    expect(k[idx(d, 'Gandalf')][idx(d, 'Albus Dumbledore')]).toBe(true)
-    expect(k[idx(d, 'Gandalf')][idx(d, 'Yoda')]).toBe(true)
-    expect(k[idx(d, 'Boba Fett')][idx(d, 'Yoda')]).toBe(false) // person-person breaks group default
-    expect(k[idx(d, 'Han Solo')][idx(d, 'Emperor Palpatine')]).toBe(false)
+    expect(k[idx(d, 'Felix Sandberg')][idx(d, 'Bernard Moreau')]).toBe(true)
+    expect(k[idx(d, 'Felix Sandberg')][idx(d, 'Ingrid Lindqvist')]).toBe(true)
+    expect(k[idx(d, 'Stellan Holm')][idx(d, 'Ingrid Lindqvist')]).toBe(false) // person-person breaks group default
+    expect(k[idx(d, 'Tomas Lindqvist')][idx(d, 'Bertil Holm')]).toBe(false)
   })
   it('is symmetric', () => {
     for (let i = 0; i < k.length; i++) for (let j = 0; j < k.length; j++) expect(k[i][j]).toBe(k[j][i])
   })
-  it('keeps villains in separate worlds and does not make unrelated franchises acquaintances', () => {
-    expect(k[idx(d, 'Maleficent')][idx(d, 'Cruella de Vil')]).toBe(false)
-    expect(k[idx(d, 'Cruella de Vil')][idx(d, 'Ursula')]).toBe(false)
-    expect(k[idx(d, 'Jafar')][idx(d, 'Loki')]).toBe(false)
-    expect(k[idx(d, 'Peter Parker')][idx(d, 'Cogsworth')]).toBe(false)
+  it('keeps the guests who know no one apart and does not make unrelated groups acquaintances', () => {
+    expect(k[idx(d, 'Gudrun Vik')][idx(d, 'Mats Åkesson')]).toBe(false)
+    expect(k[idx(d, 'Mats Åkesson')][idx(d, 'Ylva Nord')]).toBe(false)
+    expect(k[idx(d, 'Patrik Sund')][idx(d, 'Kalle Ödman')]).toBe(false)
+    expect(k[idx(d, 'Alva Grön')][idx(d, 'Henrik Molin')]).toBe(false)
   })
 })
 
 describe('demo', () => {
-  it('has room for about 100 guests and gives alignment a strong match weight', () => {
+  it('has room for about 100 guests and gives party mood a strong match weight', () => {
     const d = makeDemo()
     expect(d.guests).toHaveLength(102)
     expect(d.tables).toHaveLength(11)
     expect(computeLayout(d).seats.length).toBeGreaterThanOrEqual(d.guests.length)
-    const alignment = d.rules.find((r) => d.labels.find((l) => l.id === r.labelId)?.name === 'Alignment')
+    const alignment = d.rules.find((r) => d.labels.find((l) => l.id === r.labelId)?.name === 'Party mood')
     expect(alignment?.weight).toBeGreaterThan(1)
   })
 })
@@ -102,8 +102,8 @@ describe('compile', () => {
     const d = makeDemo()
     d.groups[0].intra = 'strangers'
     const k = resolveKnows(d)
-    expect(k[idx(d, 'Luke Skywalker')][idx(d, 'Yoda')]).toBe(false)
-    expect(k[idx(d, 'Grogu')][idx(d, 'Din Djarin')]).toBe(true)
+    expect(k[idx(d, 'Maja Lindqvist')][idx(d, 'Ingrid Lindqvist')]).toBe(false)
+    expect(k[idx(d, 'Ella Lindqvist')][idx(d, 'Jonas Lindqvist')]).toBe(true)
   })
   it('a group marked everyone knows every guest, unless an exception says otherwise', () => {
     const d = makeDemo()
@@ -111,9 +111,9 @@ describe('compile', () => {
     let k = resolveKnows(d)
     const host = d.guests.findIndex((g) => g.groupId === d.groups[0].id)
     expect(d.guests.every((_, j) => j === host || k[host][j])).toBe(true)
-    d.exceptions.push({ id: 'x', a: { t: 'guest', id: d.guests[host].id }, b: { t: 'guest', id: d.guests[idx(d, 'Yoda')].id }, knows: false })
+    d.exceptions.push({ id: 'x', a: { t: 'guest', id: d.guests[host].id }, b: { t: 'guest', id: d.guests[idx(d, 'Ingrid Lindqvist')].id }, knows: false })
     k = resolveKnows(d)
-    expect(k[host][idx(d, 'Yoda')]).toBe(false)
+    expect(k[host][idx(d, 'Ingrid Lindqvist')]).toBe(false)
   })
   it('reports too few seats', () => {
     const d = makeDemo()
@@ -125,8 +125,8 @@ describe('compile', () => {
     const d = makeDemo()
     const l = computeLayout(d)
     let p = JSON.parse(compile(d, l).json)
-    expect(p.requirements.map((r: { child: number }) => r.child).sort()).toEqual([idx(d, 'Grogu'), idx(d, 'Lilo')].sort())
-    d.guests[idx(d, 'Lilo')].family = { seat: 'never', with: 'default' }
+    expect(p.requirements.map((r: { child: number }) => r.child).sort()).toEqual([idx(d, 'Ella Lindqvist'), idx(d, 'Lisa Olsson')].sort())
+    d.guests[idx(d, 'Lisa Olsson')].family = { seat: 'never', with: 'default' }
     p = JSON.parse(compile(d, l).json)
     expect(p.requirements).toHaveLength(1)
   })
@@ -134,18 +134,18 @@ describe('compile', () => {
   it('exclusive reservations keep everybody else away and let all reserved guests in', () => {
     const d = makeDemo()
     d.reservations = [
-      { id: 'r1', who: { t: 'guest', id: d.guests[idx(d, 'Mickey Mouse')].id }, where: { t: 'table', id: d.tables[0].id }, exclusive: true },
-      { id: 'r2', who: { t: 'guest', id: d.guests[idx(d, 'Minnie Mouse')].id }, where: { t: 'table', id: d.tables[0].id }, exclusive: true },
+      { id: 'r1', who: { t: 'guest', id: d.guests[idx(d, 'Göran Dahl')].id }, where: { t: 'table', id: d.tables[0].id }, exclusive: true },
+      { id: 'r2', who: { t: 'guest', id: d.guests[idx(d, 'Birgitta Dahl')].id }, where: { t: 'table', id: d.tables[0].id }, exclusive: true },
     ]
     const l = computeLayout(d)
     const p = JSON.parse(compile(d, l).json)
     const table0 = l.seats.flatMap((s, i) => (s.tableId === d.tables[0].id ? [i] : []))
-    const mickey = idx(d, 'Mickey Mouse')
-    const minnie = idx(d, 'Minnie Mouse')
-    const luke = idx(d, 'Luke Skywalker')
-    expect(p.allowed[mickey].sort()).toEqual(table0.sort())
-    expect(p.allowed[minnie].sort()).toEqual(table0.sort())
-    expect(p.allowed[luke].some((s: number) => table0.includes(s))).toBe(false)
+    const first = idx(d, 'Göran Dahl')
+    const second = idx(d, 'Birgitta Dahl')
+    const other = idx(d, 'Maja Lindqvist')
+    expect(p.allowed[first].sort()).toEqual(table0.sort())
+    expect(p.allowed[second].sort()).toEqual(table0.sort())
+    expect(p.allowed[other].some((s: number) => table0.includes(s))).toBe(false)
     expect(p.couples.length).toBe(11)
   })
 })

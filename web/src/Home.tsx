@@ -41,7 +41,7 @@ export function Home() {
             <div className="event-card example" onClick={() => openEvent(EXAMPLE_ID)}>
               <span className="badge">Read-only</span>
               <h3>{example.title}</h3>
-              <p>{docs[EXAMPLE_ID]?.guests.length} guests across {docs[EXAMPLE_ID]?.groups.length} franchises and universes.</p>
+              <p>{docs[EXAMPLE_ID]?.guests.length} guests across {docs[EXAMPLE_ID]?.groups.length} groups of family and friends.</p>
               <p className="muted small">Look around, or make a copy to edit it.</p>
               <div className="row" onClick={(ev) => ev.stopPropagation()}>
                 <button className="link" onClick={() => copyEvent(EXAMPLE_ID)}>Make a copy</button>

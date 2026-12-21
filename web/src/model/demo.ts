@@ -3,132 +3,132 @@ import type { Decor, Doc, Exception, Guest, Reservation, Table } from './types'
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
 
-type Row = [name: string, alignment: 'Good' | 'Evil', age: number, kind?: 'Child']
+type Row = [name: string, mood: 'Calm' | 'Lively', age: number, kind?: 'Child']
 
-// Characters know others in their franchise or Disney universe, not across those groups.
-const FRANCHISES: { id: string; name: string; color: string; people: Row[] }[] = [
+// Guests know the others in their group, not across groups; the officiant, the photographer and the planner know no one.
+const GROUPS: { id: string; name: string; color: string; people: Row[] }[] = [
   {
-    id: 'starwars', name: 'Star Wars', color: '#e0a526',
+    id: 'lindqvist', name: 'The Lindqvists', color: '#e0a526',
     people: [
-      ['Luke Skywalker', 'Good', 38], ['Leia Organa', 'Good', 38], ['Han Solo', 'Good', 42], ['Chewbacca', 'Good', 200],
-      ['Obi-Wan Kenobi', 'Good', 57], ['Yoda', 'Good', 900], ['Darth Vader', 'Evil', 45], ['Emperor Palpatine', 'Evil', 66],
-      ['Boba Fett', 'Evil', 48], ['Lando Calrissian', 'Good', 44], ['Din Djarin', 'Good', 40], ['Grogu', 'Good', 5, 'Child'],
-      ['Ahsoka Tano', 'Good', 36], ['Padmé Amidala', 'Good', 27], ['Mace Windu', 'Good', 50], ['Poe Dameron', 'Good', 36],
+      ['Maja Lindqvist', 'Calm', 38], ['Erik Lindqvist', 'Calm', 38], ['Tomas Lindqvist', 'Calm', 42], ['Karin Lindqvist', 'Calm', 70],
+      ['Gunnar Lindqvist', 'Calm', 57], ['Ingrid Lindqvist', 'Calm', 70], ['Ronja Holm', 'Lively', 45], ['Bertil Holm', 'Lively', 66],
+      ['Stellan Holm', 'Lively', 48], ['Ulla Bergman', 'Calm', 44], ['Jonas Lindqvist', 'Calm', 40], ['Ella Lindqvist', 'Calm', 5, 'Child'],
+      ['Saga Lindqvist', 'Calm', 36], ['Annika Bergman', 'Calm', 27], ['Lars Bergman', 'Calm', 50], ['Petra Holm', 'Calm', 36],
     ],
   },
   {
-    id: 'hp', name: 'Harry Potter', color: '#b3262f',
+    id: 'moreau', name: 'The Moreaus', color: '#b3262f',
     people: [
-      ['Harry Potter', 'Good', 17], ['Ginny Weasley', 'Good', 16], ['Ron Weasley', 'Good', 17], ['Hermione Granger', 'Good', 17],
-      ['Albus Dumbledore', 'Good', 115], ['Severus Snape', 'Good', 38], ['Lord Voldemort', 'Evil', 71], ['Draco Malfoy', 'Evil', 17],
-      ['Rubeus Hagrid', 'Good', 63], ['Luna Lovegood', 'Good', 16], ['Neville Longbottom', 'Good', 17],
-      ['Nymphadora Tonks', 'Good', 25], ['Sirius Black', 'Good', 36], ['Dobby', 'Good', 37],
+      ['Leo Moreau', 'Calm', 17], ['Clara Moreau', 'Calm', 16], ['Hugo Moreau', 'Calm', 17], ['Inès Moreau', 'Calm', 17],
+      ['Bernard Moreau', 'Calm', 70], ['Sylvie Moreau', 'Calm', 38], ['Victor Lambert', 'Lively', 71], ['Julien Lambert', 'Lively', 17],
+      ['Odette Lambert', 'Calm', 63], ['Camille Roux', 'Calm', 16], ['Théo Roux', 'Calm', 17], ['Margaux Roux', 'Calm', 25],
+      ['Paul Moreau', 'Calm', 36], ['Lucie Moreau', 'Calm', 37],
     ],
   },
   {
-    id: 'lotr', name: 'Lord of the Rings', color: '#2f8f5b',
+    id: 'uni', name: 'University friends', color: '#2f8f5b',
     people: [
-      ['Frodo Baggins', 'Good', 33], ['Samwise Gamgee', 'Good', 38], ['Gandalf', 'Good', 2000], ['Aragorn', 'Good', 87],
-      ['Arwen', 'Good', 2700], ['Legolas', 'Good', 2931], ['Gimli', 'Good', 139], ['Gollum', 'Evil', 589],
-      ['Saruman', 'Evil', 2000], ['Bilbo Baggins', 'Good', 131], ['Galadriel', 'Good', 8000],
-      ['Merry', 'Good', 37], ['Pippin', 'Good', 29], ['Éowyn', 'Good', 24],
-    ],
-  },
-  // Disney Classic (Mickey's world)
-  {
-    id: 'classic', name: 'Disney Classic', color: '#2b6fd6',
-    people: [
-      ['Mickey Mouse', 'Good', 95], ['Minnie Mouse', 'Good', 95], ['Donald Duck', 'Good', 90],
-      ['Goofy', 'Good', 92], ['Daisy Duck', 'Good', 88], ['Pluto', 'Good', 93],
-    ],
-  },
-  // Frozen world
-  {
-    id: 'frozen', name: 'Frozen', color: '#6ab4f5',
-    people: [
-      ['Elsa', 'Good', 25], ['Anna', 'Good', 21], ['Kristoff', 'Good', 24], ['Olaf', 'Good', 3],
-    ],
-  },
-  // Beauty and the Beast world
-  {
-    id: 'beauty', name: 'Beauty & the Beast', color: '#d6508e',
-    people: [
-      ['Belle', 'Good', 20], ['The Beast', 'Good', 24], ['Lumière', 'Good', 40], ['Cogsworth', 'Good', 50],
-    ],
-  },
-  // Aladdin world
-  {
-    id: 'aladdin', name: 'Aladdin', color: '#e4742f',
-    people: [
-      ['Aladdin', 'Good', 20], ['Jasmine', 'Good', 18], ['Genie', 'Good', 10000], ['Jafar', 'Evil', 45],
-    ],
-  },
-  // Lilo & Stitch world
-  {
-    id: 'lilo_stitch', name: 'Lilo & Stitch', color: '#13a3a8',
-    people: [
-      ['Nani Pelekai', 'Good', 19], ['Lilo', 'Good', 7, 'Child'], ['Stitch', 'Good', 2],
-    ],
-  },
-  // Disney villains stay in separate universes and do not automatically know one another.
-  {
-    id: 'sleeping_beauty', name: 'Sleeping Beauty', color: '#8e5bd6',
-    people: [['Maleficent', 'Evil', 60]],
-  },
-  {
-    id: '101_dalmatians', name: '101 Dalmatians', color: '#656b78',
-    people: [['Cruella de Vil', 'Evil', 52]],
-  },
-  {
-    id: 'little_mermaid', name: 'The Little Mermaid', color: '#258c91',
-    people: [['Ursula', 'Evil', 50]],
-  },
-  {
-    id: 'marvel', name: 'Marvel', color: '#d72d32',
-    people: [
-      ['Tony Stark', 'Good', 48], ['Steve Rogers', 'Good', 105], ['Natasha Romanoff', 'Good', 35], ['Thor', 'Good', 1500],
-      ['Bruce Banner', 'Good', 49], ['Peter Parker', 'Good', 18], ['Wanda Maximoff', 'Good', 29], ['Vision', 'Good', 3],
-      ['Stephen Strange', 'Good', 42], ['Loki', 'Evil', 1050], ['Thanos', 'Evil', 1000], ['Doctor Doom', 'Evil', 40],
+      ['Amir Haddad', 'Calm', 33], ['Nora Eklund', 'Calm', 38], ['Felix Sandberg', 'Calm', 70], ['Sofia Rahimi', 'Calm', 87],
+      ['Jakob Nilsson', 'Calm', 70], ['Lina Berg', 'Calm', 70], ['Oskar Wiklund', 'Calm', 70], ['Daniel Ek', 'Lively', 70],
+      ['Hanna Forsberg', 'Lively', 70], ['Mikael Strand', 'Calm', 70], ['Elin Sjöberg', 'Calm', 70], ['Viktor Lund', 'Calm', 37],
+      ['Tove Åberg', 'Calm', 29], ['Isak Persson', 'Calm', 24],
     ],
   },
   {
-    id: 'dc', name: 'DC', color: '#2876bd',
+    id: 'choir', name: 'The choir', color: '#2b6fd6',
     people: [
-      ['Bruce Wayne', 'Good', 35], ['Clark Kent', 'Good', 35], ['Diana Prince', 'Good', 5000], ['Barry Allen', 'Good', 30],
-      ['Arthur Curry', 'Good', 35], ['Selina Kyle', 'Good', 30], ['Kara Zor-El', 'Good', 25],
-      ['Joker', 'Evil', 40], ['Lex Luthor', 'Evil', 45], ['Harley Quinn', 'Evil', 30],
+      ['Göran Dahl', 'Calm', 95], ['Birgitta Dahl', 'Calm', 95], ['Kjell Andersson', 'Calm', 90], ['Lena Hult', 'Calm', 92],
+      ['Sten Fors', 'Calm', 88], ['Margit Fors', 'Calm', 93],
     ],
   },
   {
-    id: 'shrek', name: 'Shrek', color: '#73a63a',
+    id: 'neighbours', name: 'Neighbours', color: '#6ab4f5',
     people: [
-      ['Shrek', 'Good', 30], ['Fiona', 'Good', 30], ['Donkey', 'Good', 35], ['Puss in Boots', 'Good', 30],
-      ['Lord Farquaad', 'Evil', 40], ['Fairy Godmother', 'Evil', 80],
+      ['Agnes Falk', 'Calm', 25], ['Wilma Falk', 'Calm', 21], ['Anton Ström', 'Calm', 24], ['Malte Falk', 'Calm', 3],
     ],
   },
   {
-    id: 'narnia', name: 'The Chronicles of Narnia', color: '#b98840',
+    id: 'book_club', name: 'Book club', color: '#d6508e',
     people: [
-      ['Peter Pevensie', 'Good', 18], ['Susan Pevensie', 'Good', 16], ['Edmund Pevensie', 'Good', 15],
-      ['Lucy Pevensie', 'Good', 12, 'Child'], ['Aslan', 'Good', 100], ['The White Witch', 'Evil', 50],
+      ['Irene Kovač', 'Calm', 20], ['Simon Brandt', 'Calm', 24], ['Josefin Lind', 'Calm', 40], ['Henrik Molin', 'Calm', 50],
+    ],
+  },
+  {
+    id: 'climbing', name: 'Climbing gym', color: '#e4742f',
+    people: [
+      ['Ali Yilmaz', 'Calm', 20], ['Yasmin Karimi', 'Calm', 18], ['Rolf Engström', 'Calm', 70], ['Patrik Sund', 'Lively', 45],
+    ],
+  },
+  {
+    id: 'school', name: 'School friends', color: '#13a3a8',
+    people: [
+      ['Hanna Olsson', 'Calm', 19], ['Lisa Olsson', 'Calm', 7, 'Child'], ['Kim Petrov', 'Calm', 2],
+    ],
+  },
+  {
+    id: 'officiant', name: 'Officiant', color: '#8e5bd6',
+    people: [
+      ['Gudrun Vik', 'Lively', 60],
+    ],
+  },
+  {
+    id: 'photographer', name: 'Photographer', color: '#656b78',
+    people: [
+      ['Mats Åkesson', 'Lively', 52],
+    ],
+  },
+  {
+    id: 'planner', name: 'Wedding planner', color: '#258c91',
+    people: [
+      ['Ylva Nord', 'Lively', 50],
+    ],
+  },
+  {
+    id: 'clinic', name: 'Colleagues from the clinic', color: '#d72d32',
+    people: [
+      ['Fredrik Hall', 'Calm', 48], ['Sara Quist', 'Calm', 70], ['Nina Blom', 'Calm', 35], ['Johan Ruud', 'Calm', 70],
+      ['Emil Brink', 'Calm', 49], ['Alva Grön', 'Calm', 18], ['Wanja Lööf', 'Calm', 29], ['Ville Ranta', 'Calm', 3],
+      ['Stina Kraft', 'Calm', 42], ['Kalle Ödman', 'Lively', 70], ['Tor Hedlund', 'Lively', 70], ['Dragan Ilić', 'Lively', 40],
+    ],
+  },
+  {
+    id: 'studio', name: 'Colleagues from the studio', color: '#2876bd',
+    people: [
+      ['Marc Dubois', 'Calm', 35], ['Chloé Martin', 'Calm', 35], ['Aurélie Petit', 'Calm', 70], ['Bastien Girard', 'Calm', 30],
+      ['Rémi Fontaine', 'Calm', 35], ['Élise Garnier', 'Calm', 30], ['Zoé Laurent', 'Calm', 25], ['Nicolas Faure', 'Lively', 40],
+      ['Lucas Mercier', 'Lively', 45], ['Anaïs Morel', 'Lively', 30],
+    ],
+  },
+  {
+    id: 'football', name: 'Football team', color: '#73a63a',
+    people: [
+      ['Robin Holmgren', 'Calm', 30], ['Frida Holmgren', 'Calm', 30], ['Dennis Lager', 'Calm', 35], ['Kasper Wahl', 'Calm', 30],
+      ['Ludvig Eld', 'Lively', 40], ['Gustav Rapp', 'Lively', 80],
+    ],
+  },
+  {
+    id: 'cousins', name: 'Cousins from abroad', color: '#b98840',
+    people: [
+      ['Peter Novak', 'Calm', 18], ['Susanne Novak', 'Calm', 16], ['Erik Novak', 'Calm', 15], ['Lucia Novak', 'Calm', 12, 'Child'],
+      ['Aleksander Novak', 'Calm', 70], ['Vera Novak', 'Lively', 50],
     ],
   },
 ]
 
 const COUPLES: [string, string][] = [
-  ['Han Solo', 'Leia Organa'], ['Harry Potter', 'Ginny Weasley'], ['Ron Weasley', 'Hermione Granger'],
-  ['Mickey Mouse', 'Minnie Mouse'], ['Donald Duck', 'Daisy Duck'], ['Anna', 'Kristoff'], ['Belle', 'The Beast'],
-  ['Aragorn', 'Arwen'], ['Aladdin', 'Jasmine'], ['Wanda Maximoff', 'Vision'], ['Shrek', 'Fiona'],
+  ['Tomas Lindqvist', 'Erik Lindqvist'], ['Leo Moreau', 'Clara Moreau'], ['Hugo Moreau', 'Inès Moreau'],
+  ['Göran Dahl', 'Birgitta Dahl'], ['Kjell Andersson', 'Sten Fors'], ['Wilma Falk', 'Anton Ström'], ['Irene Kovač', 'Simon Brandt'],
+  ['Sofia Rahimi', 'Jakob Nilsson'], ['Ali Yilmaz', 'Yasmin Karimi'], ['Wanja Lööf', 'Ville Ranta'], ['Robin Holmgren', 'Frida Holmgren'],
 ]
 
 export function makeDemo(): Doc {
   const labels = [
-    { id: 'l_align', name: 'Alignment', kind: 'category' as const },
+    { id: 'l_align', name: 'Party mood', kind: 'category' as const },
     { id: 'l_age', name: 'Age', kind: 'number' as const },
     { id: 'l_child', name: 'Child', kind: 'category' as const },
   ]
   const guests: Guest[] = []
-  for (const f of FRANCHISES)
+  for (const f of GROUPS)
     for (const [name, align, age, kid] of f.people) {
       guests.push({
         id: 'g_' + slug(name), name, groupId: f.id, partnerId: null,
@@ -145,18 +145,18 @@ export function makeDemo(): Doc {
   const child = (kid: string, parent: string, role: 'mother' | 'father' | 'parent') => {
     guests.find((x) => x.name === kid)!.parents = [{ id: g(parent), role }]
   }
-  child('Grogu', 'Din Djarin', 'father')
-  child('Lilo', 'Nani Pelekai', 'parent')
+  child('Ella Lindqvist', 'Jonas Lindqvist', 'father')
+  child('Lisa Olsson', 'Hanna Olsson', 'parent')
   const exceptions: Exception[] = [
-    // Cross-universe "wise mentor" bonds
-    { id: 'e3', a: { t: 'guest', id: g('Gandalf') }, b: { t: 'guest', id: g('Albus Dumbledore') }, knows: true },
-    { id: 'e4', a: { t: 'guest', id: g('Gandalf') }, b: { t: 'guest', id: g('Yoda') }, knows: true },
-    { id: 'e5', a: { t: 'guest', id: g('Rubeus Hagrid') }, b: { t: 'guest', id: g('Chewbacca') }, knows: true },
-    // Rivalries and estrangements within Star Wars
-    { id: 'e6', a: { t: 'guest', id: g('Boba Fett') }, b: { t: 'guest', id: g('Yoda') }, knows: false },
-    { id: 'e7', a: { t: 'guest', id: g('Han Solo') }, b: { t: 'guest', id: g('Emperor Palpatine') }, knows: false },
-    // LotR estrangement
-    { id: 'e8', a: { t: 'guest', id: g('Gollum') }, b: { t: 'guest', id: g('Legolas') }, knows: false },
+    // Friends across groups
+    { id: 'e3', a: { t: 'guest', id: g('Felix Sandberg') }, b: { t: 'guest', id: g('Bernard Moreau') }, knows: true },
+    { id: 'e4', a: { t: 'guest', id: g('Felix Sandberg') }, b: { t: 'guest', id: g('Ingrid Lindqvist') }, knows: true },
+    { id: 'e5', a: { t: 'guest', id: g('Odette Lambert') }, b: { t: 'guest', id: g('Karin Lindqvist') }, knows: true },
+    // Estrangements among the Lindqvists
+    { id: 'e6', a: { t: 'guest', id: g('Stellan Holm') }, b: { t: 'guest', id: g('Ingrid Lindqvist') }, knows: false },
+    { id: 'e7', a: { t: 'guest', id: g('Tomas Lindqvist') }, b: { t: 'guest', id: g('Bertil Holm') }, knows: false },
+    // A falling-out among the university friends
+    { id: 'e8', a: { t: 'guest', id: g('Daniel Ek') }, b: { t: 'guest', id: g('Lina Berg') }, knows: false },
   ]
   const tables: Table[] = [
     newTable('t_1', 'Table 1', 'round', 10, 3, 3),
@@ -179,7 +179,7 @@ export function makeDemo(): Doc {
   const reservations: Reservation[] = []
   return {
     guests,
-    groups: FRANCHISES.map(({ id, name, color }) => ({ id, name, color, intra: 'know' as const })),
+    groups: GROUPS.map(({ id, name, color }) => ({ id, name, color, intra: 'know' as const })),
     labels,
     exceptions,
     rules: [
