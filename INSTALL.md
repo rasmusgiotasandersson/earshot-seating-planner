@@ -19,11 +19,11 @@ cargo install wasm-pack
 
 ## 3. Download Earshot
 
-Open [github.com/rasmusgiotasandersson/table-seating](https://github.com/rasmusgiotasandersson/table-seating), choose the green **Code** button, then **Download ZIP**, and unzip it. You get a folder called `table-seating-main`.
+Open [github.com/rasmusgiotasandersson/earshot-seating-planner](https://github.com/rasmusgiotasandersson/earshot-seating-planner), choose the green **Code** button, then **Download ZIP**, and unzip it. You get a folder called `earshot-seating-planner-main`.
 
 ## 4. Start it
 
-In the terminal, type `cd ` (with a space after it), drag the `table-seating-main` folder into the window and press Enter. Then run:
+In the terminal, type `cd ` (with a space after it), drag the `earshot-seating-planner-main` folder into the window and press Enter. Then run:
 
 ```bash
 cd web
@@ -40,4 +40,4 @@ Your events are stored in that browser on that computer, so use the same browser
 - *"command not found"* for `npm`, `rustup` or `cargo`: close the terminal, open a new one, and try again.
 - The page does not load: check the terminal for an error, and that you opened the exact address it printed.
 
-If you are stuck, [open an issue](https://github.com/rasmusgiotasandersson/table-seating/issues) and say which step.
+If you are stuck, [open an issue](https://github.com/rasmusgiotasandersson/earshot-seating-planner/issues) and say which step.
