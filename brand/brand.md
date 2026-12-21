@@ -82,4 +82,4 @@ Not yet changed anywhere in the product: the app still calls itself Table Seatin
 1. Does the brief read true?
 2. Which direction, or which parts of which? (Recommended: A.)
 3. The name: Earshot, another, or keep the descriptive one for now.
-4. Whether to apply the identity to the web app once chosen (tokens into `web/src/index.css`, fonts, favicon, name): not started.
+4. Applying the identity to the web app (tokens into `web/src/index.css`, fonts, favicon, name): done in [#5](../plans/5-apply-the-place-card-identity-to-the-app.md).
