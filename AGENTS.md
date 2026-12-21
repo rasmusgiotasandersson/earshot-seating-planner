@@ -7,6 +7,7 @@ Process rules — how to work here — live in the kit: [.hemvist/AGENTS.md](.he
 Rules that apply to this project only and add to the kit's. Keep process in `.hemvist/`; keep substance in `PROJECT.md` and its documents.
 
 - When shipping a new app version, bump `ARRANGEMENT_VERSION` in `web/src/model/store.ts`; the app clears saved generated arrangements while preserving event plans.
+- Design work, the name and the look of the app included, follows the design module, [modules/design/design.md](modules/design/design.md). Its record is [brand/brand.md](brand/brand.md).
 
 ## Working together
 
