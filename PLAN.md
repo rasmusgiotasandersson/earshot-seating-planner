@@ -4,8 +4,6 @@ The work ahead, and who holds each piece. One line per item: what it is, who hol
 
 ## Now
 
-- #3 Publish Earshot as a web page, with saving events to a file and a guide page (Rasmus, agent). → [plan](plans/3-publish-as-a-web-page-with-saving-to-file.md)
-
 ## Next
 
 ## Waiting on
