@@ -6,7 +6,7 @@
 
 ### What the app does
 
-The home screen lists events (each a seating plan with its own title) plus a read-only **Example** (an invented wedding of about a hundred guests; it can be copied, and the copy edited). A new event is a five-step wizard; the steps stay open for navigation at any time.
+The home screen lists events (each a seating plan with its own title) plus a read-only **Example** (franchise characters at one wedding; it can be copied, and the copy edited). A new event is a five-step wizard; the steps stay open for navigation at any time.
 
 1. **Event.** Title and an optional cap on the number of guests.
 2. **Guests.** Organised by groups: add a group, choose whether its members all know each other (default), are strangers, or know every guest (a *know everyone* group), then add its people. A new event starts with a *Hosts* group of that last kind; it can be renamed or deleted. A live counter shows room left or how many guests are over the cap; confirming the list offers to raise the cap if it is exceeded. *Who knows whom* lists exceptions between two people, a person and a group, or two groups (most specific wins). *Details* are arbitrary labels, categorical or numeric (Age, Diet, …), edited in a grid. A person can have a partner (couples are seated together and know each other) and up to two parents with a role (mother/father/parent); parents and children know each other.
@@ -16,7 +16,7 @@ The home screen lists events (each a seating plan with its own title) plus a rea
 
 *Earshot* is the handful of people one would plausibly hold a real conversation with: the nearest neighbour on each side (full weight), the next nearest, and whoever sits directly across or diagonally across when the table is narrow (about 1.75 m between chairs at most; a wide table has no across). Only seats at the same table, or joined tables, can hear each other. There is no radius setting.
 
-**Optimiser.** Metropolis simulated annealing in Rust, compiled to WebAssembly and run in a Web Worker. The objective is that each person knows the dial's share of the people within earshot; label rules add to it. It penalizes empty potential earshot seats, with a stronger penalty when one guest loses several potential neighbours, and balances guest counts across table clusters so vacancies spread out. The Example gives party mood a stronger match weight; guests from different groups can be seated together. Hard constraints: reservations and couples (a couple moves as one unit onto a neighbour link, displacing whoever is there). Children next to a parent are a heavily weighted soft constraint, repaired by dedicated moves (a child follows its parents, or hops next to one).
+**Optimiser.** Metropolis simulated annealing in Rust, compiled to WebAssembly and run in a Web Worker. The objective is that each person knows the dial's share of the people within earshot; label rules add to it. It penalizes empty potential earshot seats, with a stronger penalty when one guest loses several potential neighbours, and balances guest counts across table clusters so vacancies spread out. The Example gives alignment a stronger match weight; guests from different franchises can be seated together. Hard constraints: reservations and couples (a couple moves as one unit onto a neighbour link, displacing whoever is there). Children next to a parent are a heavily weighted soft constraint, repaired by dedicated moves (a child follows its parents, or hops next to one).
 
 ### Stack and why
 
