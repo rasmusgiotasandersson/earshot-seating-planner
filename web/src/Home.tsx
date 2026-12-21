@@ -29,7 +29,7 @@ export function Home() {
   return (
     <div className="home">
       <header className="top">
-        <div className="brand"><span className="logo">◐</span> Table Seating</div>
+        <div className="brand"><span className="logo">◎</span> Earshot</div>
       </header>
       <div className="home-body">
         <div className="home-head">
