@@ -4,6 +4,8 @@ The work ahead, and who holds each piece. One line per item: what it is, who hol
 
 ## Now
 
+- #5 Apply the Place card identity to the app. → [plan](plans/5-apply-the-place-card-identity-to-the-app.md)
+
 ## Next
 
 ## Waiting on
