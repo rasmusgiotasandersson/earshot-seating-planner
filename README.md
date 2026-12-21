@@ -6,7 +6,7 @@ Most seating charts just keep friends together. That is comfortable, and a littl
 
 You draw the room, say who knows whom, pin down the people who must (or must not) share a table, and press Generate. You get several arrangements, each scored out of 100 for how well it hits the dial, and you keep the one you like. Fifty to two hundred guests is a puzzle with feelings; Earshot does the puzzle and leaves you the feelings. It runs in your browser, with no account, and your guest list never leaves your computer.
 
-*Earshot* is the idea behind the scoring: the handful of people you can actually hold a conversation with, the neighbour on each side, the next one along, and whoever is across the table. (A working name, and so is this look; see [brand/brand.md](brand/brand.md).)
+*Earshot* is the idea behind the scoring: the handful of people you can actually hold a conversation with, the neighbour on each side, the next one along, and whoever is across the table.
 
 ## What it does
 

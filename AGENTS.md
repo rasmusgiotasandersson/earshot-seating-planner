@@ -99,7 +99,7 @@ How to work in any project that carries Hemvist core (`.hemvist/`), "the core" f
 
 ## What this repo is
 
-Seat guests so everyone knows about half of the people around them and meets the rest (proposed name Earshot Seating Planner, short name Earshot, see [brand/brand.md](brand/brand.md); the working name is Table Seating). A local web app for seating fifty to two hundred people at weddings, birthdays, conferences and the like: draw the room, say who knows whom and who must or must not share a table, and it generates several arrangements, each scored out of 100. The owner is building it with an agent; it has no deadline and is meant to be used, not just demoed.
+Seat guests so everyone knows about half of the people around them and meets the rest. A local web app for seating fifty to two hundred people at weddings, birthdays, conferences and the like: draw the room, say who knows whom and who must or must not share a table, and it generates several arrangements, each scored out of 100. The owner is building it with an agent; it has no deadline and is meant to be used, not just demoed.
 
 ### What the app does
 
