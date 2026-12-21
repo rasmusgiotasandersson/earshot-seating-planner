@@ -13,6 +13,16 @@ description = "The recommended identity (Place card) on one page: wordmark, colo
 open = "brand/board.html"
 
 [[report]]
-name = "Design directions"
-description = "Three directions for the look and feel, each a rendered board: Place card, Floor plan and Dinner party."
+name = "Design direction: Place card (recommended)"
+description = "One of three directions for the look and feel, as a rendered board."
 open = "brand/directions/placecard.html"
+
+[[report]]
+name = "Design direction: Floor plan"
+description = "One of three directions for the look and feel, as a rendered board."
+open = "brand/directions/floorplan.html"
+
+[[report]]
+name = "Design direction: Dinner party"
+description = "One of three directions for the look and feel, as a rendered board."
+open = "brand/directions/dinnerparty.html"
