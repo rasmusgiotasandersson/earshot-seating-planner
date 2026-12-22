@@ -19,11 +19,11 @@ You draw the room, say who knows whom, pin down the people who must (or must not
 
 ## Get it running
 
-Once the page is published, open it and start: nothing to install, no account. Your events are kept in your browser; **Save all events to a file** keeps a copy and moves them between computers. A guide is on the page itself ([web/public/guide.html](web/public/guide.html)). To run your own copy, step by step for people who have never done it: [INSTALL.md](INSTALL.md). Earshot is free and open source.
+[Open Earshot](https://rasmusgiotasandersson.github.io/earshot-seating-planner/) and start: nothing to install, no account. Your events are kept in your browser; **Save all events to a file** keeps a copy and moves them between computers. A guide is on the page itself ([web/public/guide.html](web/public/guide.html)). To run your own copy, step by step for people who have never done it: [INSTALL.md](INSTALL.md). Earshot is free and open source. Questions or ideas: [open an issue]( https://github.com/rasmusgiotasandersson/earshot-seating-planner/issues/new) or write to me on [LinkedIn](https://www.linkedin.com/in/rasmusanderssongbg/).
 
 ## Where it stands
 
-A hobby project, built by Rasmus Andersson with an AI agent. The app is a working web app you run on your own computer, as below; there is no hosted version yet. The optimiser is written in Rust and runs in your browser as WebAssembly, which suits the few hundred guests it is built for. What it does not do yet: seat a family of two parents and children as a block, traditional "lady to the gent's right" ordering, and the guests of two tables with an aisle between them hearing each other.
+A hobby project, built by Rasmus Andersson with an AI agent. The app is a working web app, hosted free on GitHub Pages and runnable on your own computer, as below. The optimiser is written in Rust and runs in your browser as WebAssembly, which suits the few hundred guests it is built for. What it does not do yet: seat a family of two parents and children as a block, traditional "lady to the gent's right" ordering, and the guests of two tables with an aisle between them hearing each other.
 
 ## Run it
 
